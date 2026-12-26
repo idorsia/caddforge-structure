@@ -814,7 +814,7 @@ class CofoldiaWorkflow(Workflow):
             atomic_write_json(self.root / STATE_FILE, self.state)
         prepare_children(
             entry, name, _tool, self.config.registry_path,
-            lambda: atomic_write_json(self.root / STATE_FILE, self.state),
+            lambda: atomic_write_json(self.root / STATE_FILE, self.state), candidates=specs,
         )
         return entry
 

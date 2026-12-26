@@ -58,3 +58,12 @@ def test_structure_engine_cache_keys_round_trip(
 
     with pytest.raises(ValidationError, match="environment_cache_dir"):
         cls.model_validate({**example, "environment_cache_dir": str(exposed_cache)})
+
+
+def test_worker_scripts_select_installed_distribution():
+    from importlib.metadata import distribution
+
+    project = distribution("caddforge-structure").metadata["Name"].replace("-", "_")
+    for action in ("build", "refresh"):
+        script = Path(__file__).parents[1] / "examples" / "pilot_smoke" / f"{action}_worker_pack.sh"
+        assert f"{project}-*.whl" in script.read_text()

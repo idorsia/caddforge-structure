@@ -56,16 +56,37 @@ def _prepare_child(tool: Any, config: Any) -> Job:
 
 def prepare_children(
     entry: dict[str, Any], name: str, resolve_tool: Callable[[str], Any],
-    registry_path: Path, save: Callable[[], None],
+    registry_path: Path, save: Callable[[], None], candidates: list[ChildSpec],
 ) -> None:
     """Attempt missing preparation once per coordinator invocation and retain evidence."""
     done = {item["key"] for item in entry["children"]}
     pending = {item["key"]: item for item in entry["preparation_failures"]}
-    path = Path(entry["run_directory"]) / "phase_specs.json"
+    path = Path(entry["run_directory"]) / entry.get("specs_file", "phase_specs.json")
     data = path.read_bytes()
     if hashlib.sha256(data).hexdigest() != entry["specs_sha256"]:
         raise ValueError(f"Phase preparation plan changed after submission: {path}")
     specs = json.loads(data)
+    # A transient error can occur before a child config exists. The coordinator
+    # already verified this generation's input fingerprint. Append only recovered
+    # entries to a new immutable plan and keep all prior child configs intact.
+    known = {spec["key"] for spec in specs}
+    recovered = []
+    for candidate in candidates:
+        previous = pending.get(candidate.key)
+        if candidate.key in known or not previous or not retryable_preparation(previous):
+            continue
+        serialized = _serialize_spec(candidate, path.parent)
+        if json.loads(json.dumps(serialized["metadata"])) != previous["metadata"]:
+            raise ValueError(f"Recovered child identity changed for {candidate.key}")
+        recovered.append(serialized)
+        known.add(candidate.key)
+    if recovered:
+        specs.extend(recovered)
+        digest = hashlib.sha256(json.dumps(specs, sort_keys=True).encode()).hexdigest()
+        path = path.parent / f"phase_specs-{digest}.json"
+        atomic_write_json(path, specs)
+        entry.update(specs_file=path.name, specs_sha256=file_sha256(path))
+        save()
     for spec in specs:
         key = spec["key"]
         previous = pending.get(key)

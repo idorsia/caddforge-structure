@@ -1074,3 +1074,30 @@ def test_strict_ensemble_requires_reported_usable_rows(tmp_path, expected):
     views = prediction_outcomes(tmp_path, state, records, failures, allow_partial_ensemble=False)
     assert ("a" in failures) == bool(expected)
     assert len(views[0]["usable_manifests"]) == 1 - expected
+
+
+def test_resume_pre_spec_docking_failure(cofoldia_config, monkeypatch):
+    from cadd_docking.gnina import GninaConfig
+    from cadd_structure.cofoldia import CofoldiaWorkflow
+
+    config = cofoldia_config()
+    original = GninaConfig.model_validate
+
+    def unavailable(data, *args, **kwargs):
+        if isinstance(data, dict) and "autobox_ligand_path" in data and "microstates" in str(data.get("ligand_path")):
+            raise OSError("temporary docking outage")
+        return original(data, *args, **kwargs)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(GninaConfig, "model_validate", staticmethod(unavailable))
+        job, failed = _run(config)
+    assert failed.status == JobStatus.FAILED
+    assert failed.metrics["coverage"] == 0
+    resumed = CofoldiaWorkflow(config).run(job)
+    assert resumed.status == JobStatus.COMPLETED, resumed.extra
+    assert resumed.metrics["coverage"] == 1
+    state = json.loads((job.run_directory / "cofoldia_state.json").read_text())
+    for name, phase in state["phases"].items():
+        if name.startswith("gnina-"):
+            assert phase["preparation_history"]
+            assert not phase["preparation_failures"]
