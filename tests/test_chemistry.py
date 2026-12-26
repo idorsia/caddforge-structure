@@ -8,7 +8,7 @@ from conftest import write_ligands
 from rdkit import Chem
 from rdkit.Chem import AllChem
 
-from cadd_fold.chemistry import LigandInputError, load_microstates, map_prediction
+from cadd_structure.chemistry import LigandInputError, load_microstates, map_prediction
 
 
 def _heavy_coordinates(smiles: str, seed: int = 1):

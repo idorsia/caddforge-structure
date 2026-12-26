@@ -1,4 +1,4 @@
-"""Boltz-2 and RF3 adapters, multi-engine fold/predict and MSA reuse, with fake engine packs."""
+"""Boltz-2 and RF3 adapters, multi-engine structure/predict and MSA reuse, with fake engine packs."""
 
 from __future__ import annotations
 
@@ -22,7 +22,7 @@ def _rows(path: Path) -> list[dict[str, str]]:
 
 
 def _run(config):
-    from cadd_fold.predict import PredictWorkflow
+    from cadd_structure.predict import PredictWorkflow
 
     workflow = PredictWorkflow(config)
     job = workflow.prepare_job()
@@ -38,8 +38,8 @@ def _invocations(job, engine: str) -> list[dict]:
 
 # ---------------------------------------------------------------------------------------- configuration
 def test_engine_settings_validation(engine_entry):
-    from cadd_fold.engines import BoltzSettings, RF3Settings
-    from cadd_fold.predict import PredictConfig
+    from cadd_structure.engines import BoltzSettings, RF3Settings
+    from cadd_structure.predict import PredictConfig
 
     # Disabled engines need no paths; enabled ones name what is missing.
     assert not BoltzSettings(enabled=False).enabled
@@ -66,12 +66,12 @@ def test_predict_show_config_lists_every_engine(monkeypatch):
     from caddforge.cli.main import app
     from typer.testing import CliRunner
 
-    from cadd_fold.engines import ENGINES
-    from cadd_fold.predict import PredictConfig
+    from cadd_structure.engines import ENGINES
+    from cadd_structure.predict import PredictConfig
 
     monkeypatch.setattr(plugins, "_iter_tool_entry_points", list)
-    monkeypatch.setenv("CADD_FORGE_DEV_PLUGINS", "cadd_fold.tool:PredictTool")
-    shown = CliRunner().invoke(app, ["show-config", "fold", "predict"])
+    monkeypatch.setenv("CADD_FORGE_DEV_PLUGINS", "cadd_structure.tool:PredictTool")
+    shown = CliRunner().invoke(app, ["show-config", "structure", "predict"])
     assert shown.exit_code == 0, shown.output
     payload = yaml.safe_load(shown.output)
     assert set(payload) == set(PredictConfig.model_fields)
@@ -158,9 +158,9 @@ def _paired(path: Path, sequence: str, rows: list[str]) -> Path:
 
 
 def _heteromer_request(tmp_path, predict_inputs):
-    from cadd_fold.chemistry import load_microstates
-    from cadd_fold.engines import ChainInput, ComplexRequest
-    from cadd_fold.msa import validate_msa
+    from cadd_structure.chemistry import load_microstates
+    from cadd_structure.engines import ChainInput, ComplexRequest
+    from cadd_structure.msa import validate_msa
 
     gap = "-" * len(PARTNER)
     files = {
@@ -183,7 +183,7 @@ def _heteromer_request(tmp_path, predict_inputs):
 def test_boltz_heteromer_uses_colabfold_pairing_as_csv(tmp_path, predict_inputs):
     import yaml
 
-    from cadd_fold.engines import BoltzEngine, BoltzSettings
+    from cadd_structure.engines import BoltzEngine, BoltzSettings
 
     engine = BoltzEngine(BoltzSettings(enabled=False), {}, {})
     inputs = engine.write_inputs([_heteromer_request(tmp_path, predict_inputs)], tmp_path / "boltz")
@@ -205,8 +205,8 @@ def test_boltz_heteromer_uses_colabfold_pairing_as_csv(tmp_path, predict_inputs)
 
 
 def test_rf3_heteromer_carries_colabfold_pairing_as_taxids(tmp_path, predict_inputs):
-    from cadd_fold.engines import RF3Engine, RF3Settings
-    from cadd_fold.msa import read_a3m_records
+    from cadd_structure.engines import RF3Engine, RF3Settings
+    from cadd_structure.msa import read_a3m_records
 
     engine = RF3Engine(RF3Settings(enabled=False), {}, {})
     path = engine.write_inputs([_heteromer_request(tmp_path, predict_inputs)], tmp_path / "rf3")
@@ -227,7 +227,7 @@ def test_rf3_heteromer_carries_colabfold_pairing_as_taxids(tmp_path, predict_inp
 def test_unequal_paired_rows_are_rejected(tmp_path, predict_inputs):
     from dataclasses import replace
 
-    from cadd_fold.engines import BoltzEngine, BoltzSettings, EngineError
+    from cadd_structure.engines import BoltzEngine, BoltzSettings, EngineError
 
     request = _heteromer_request(tmp_path, predict_inputs)
     short = _paired(tmp_path / "short.paired.a3m", PARTNER, [PARTNER])
@@ -241,7 +241,7 @@ def test_unequal_paired_rows_are_rejected(tmp_path, predict_inputs):
 def test_extracted_archive_is_verified_and_repaired(tmp_path):
     from conftest import build_mols_archive
 
-    from cadd_fold.runtime import InputChangedError, extract_verified_archive
+    from cadd_structure.runtime import InputChangedError, extract_verified_archive
 
     archive = build_mols_archive(tmp_path / "mols.tar")
     tree = extract_verified_archive(archive, "a" * 64, tmp_path / "cache")
@@ -265,7 +265,7 @@ def test_boltz_records_when_missing_msa_disables_pairing(tmp_path, predict_input
 
     import yaml
 
-    from cadd_fold.engines import BoltzEngine, BoltzSettings
+    from cadd_structure.engines import BoltzEngine, BoltzSettings
 
     request = _heteromer_request(tmp_path, predict_inputs)
     chains = request.chains[0], replace(request.chains[1], unpaired_msa=None, unpaired_msa_sha256=None)
@@ -288,8 +288,8 @@ def test_openfold3_stages_underscore_free_template_stems(tmp_path, predict_input
     from conftest import write_template
     from test_engine_conformance import _monomer_requests
 
-    from cadd_fold.engines import OpenFold3Engine, OpenFold3Settings
-    from cadd_fold.templates import TEMPLATE_VARIANTS, TemplateSpec, prepare_templates
+    from cadd_structure.engines import OpenFold3Engine, OpenFold3Settings
+    from cadd_structure.templates import TEMPLATE_VARIANTS, TemplateSpec, prepare_templates
 
     spec = TemplateSpec(path=write_template(tmp_path / "xtal.cif", missing=(7,), mutations={3: "W"}))
     templates = tuple(prepare_templates([spec], SEQUENCE, "A", tmp_path / "prepared", variants=TEMPLATE_VARIANTS))
@@ -321,7 +321,7 @@ def test_openfold3_template_usage_reads_preprocessor_cache(tmp_path):
     """Selection evidence comes from the preprocessor's npz cache, not only its logs."""
     import numpy as np
 
-    from cadd_fold.engines import OpenFold3Engine, OpenFold3Settings
+    from cadd_structure.engines import OpenFold3Engine, OpenFold3Settings
 
     engine = OpenFold3Engine(OpenFold3Settings(enabled=False), {}, {})
     engine.template_directory = tmp_path / "out" / "engine" / "openfold3" / "inputs" / "templates"

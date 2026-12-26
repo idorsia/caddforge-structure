@@ -5,8 +5,8 @@
 #   build.sh <work-dir> <output-archive> [--from-lock]
 #
 # Example:
-#   build.sh /path/to/local_scratch/cadd_fold_build \
-#     /path/to/envs/cadd-fold-colabfold-1.6.3_$(date +%F).tar.gz --from-lock
+#   build.sh /path/to/local_scratch/cadd_structure_build \
+#     /path/to/envs/cadd-structure-colabfold-1.6.3_$(date +%F).tar.gz --from-lock
 #
 # Contents: Python 3.12, colabfold==1.6.3 without AlphaFold/JAX extras, pigz,
 # and the official MMseqs2 release binary pinned below. The MMseqs2 GPU build

@@ -10,7 +10,7 @@ import pytest
 from caddforge.core.job import JobStatus
 from conftest import SEQUENCE, write_template
 
-from cadd_fold.templates import (
+from cadd_structure.templates import (
     TemplateError,
     TemplateSpec,
     align_template,
@@ -24,7 +24,7 @@ PARTNER = "GSHMKVLAAGIVGLPNVGKSTLFNALT"
 
 
 def _run(config):
-    from cadd_fold.predict import PredictWorkflow
+    from cadd_structure.predict import PredictWorkflow
 
     workflow = PredictWorkflow(config)
     job = workflow.prepare_job()
@@ -164,7 +164,7 @@ def test_template_skipped_by_openfold3_is_reported(predict_config, engine_entry,
     config = _config_with_template(predict_config, engine_entry, path)
     config.engines = [config.engines[0]]
     monkeypatch.setenv("FAKE_OF3_REJECT_TEMPLATE", "")
-    from cadd_fold.predict import PredictWorkflow
+    from cadd_structure.predict import PredictWorkflow
 
     workflow = PredictWorkflow(config)
     job = workflow.prepare_job()
@@ -203,7 +203,7 @@ def test_boltz_force_and_homomer_binding(predict_config, engine_entry, predict_i
 
 
 def test_template_problems_fail_at_submission(predict_config, engine_entry, predict_inputs):
-    from cadd_fold.predict import PredictWorkflow
+    from cadd_structure.predict import PredictWorkflow
 
     unrelated = write_template(predict_inputs["root"] / "unrelated.cif", PARTNER * 2)
     with pytest.raises(ValueError, match="Chain A: .*identity"):
@@ -215,7 +215,7 @@ def test_template_problems_fail_at_submission(predict_config, engine_entry, pred
 
 
 def test_changed_template_after_review_is_rejected(predict_config, engine_entry, predict_inputs):
-    from cadd_fold.predict import PredictWorkflow
+    from cadd_structure.predict import PredictWorkflow
 
     path = write_template(predict_inputs["root"] / "xtal.cif")
     workflow = PredictWorkflow(_config_with_template(predict_config, engine_entry, path))

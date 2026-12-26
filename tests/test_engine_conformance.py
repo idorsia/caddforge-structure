@@ -13,8 +13,8 @@ import pytest
 from caddforge.core.job import JobStatus
 from conftest import FAKE_ENGINES, SEQUENCE
 
-from cadd_fold.engines import ENGINES, ChainInput, ComplexRequest, create_engine
-from cadd_fold.engines import conformance as kit
+from cadd_structure.engines import ENGINES, ChainInput, ComplexRequest, create_engine
+from cadd_structure.engines import conformance as kit
 
 pytestmark = pytest.mark.filterwarnings("ignore::DeprecationWarning")
 ENGINE_IDS = sorted(ENGINES)
@@ -31,8 +31,8 @@ def _adapter(engine_id: str, engine_entry, seeds=(3, 4)):
 
 
 def _monomer_requests(predict_inputs) -> list[ComplexRequest]:
-    from cadd_fold.chemistry import load_microstates
-    from cadd_fold.msa import validate_msa
+    from cadd_structure.chemistry import load_microstates
+    from cadd_structure.msa import validate_msa
 
     msa = predict_inputs["msa"]
     chain = ChainInput(("A",), SEQUENCE, msa, None, validate_msa(msa, SEQUENCE))
@@ -53,7 +53,7 @@ def test_template_inputs_contract(engine_id, engine_entry, predict_inputs, tmp_p
 
     from conftest import write_template
 
-    from cadd_fold.templates import TEMPLATE_VARIANTS, TemplateSpec, prepare_templates
+    from cadd_structure.templates import TEMPLATE_VARIANTS, TemplateSpec, prepare_templates
 
     spec = TemplateSpec(path=write_template(tmp_path / "xtal.cif", missing=(7,), mutations={3: "W"}))
     templates = tuple(prepare_templates([spec], SEQUENCE, "A", tmp_path / "prepared", variants=TEMPLATE_VARIANTS))
@@ -97,9 +97,9 @@ def test_heteromer_inputs_stage_paired_alignments(engine_id, engine_entry, predi
 
 @pytest.mark.parametrize("engine_id", ENGINE_IDS)
 def test_outputs_and_provenance_contract_end_to_end(engine_id, engine_entry, predict_config, tmp_path):
-    """Run the fake engine through fold/predict and re-check its native outputs."""
-    from cadd_fold.chemistry import load_microstates
-    from cadd_fold.predict import PredictWorkflow
+    """Run the fake engine through structure/predict and re-check its native outputs."""
+    from cadd_structure.chemistry import load_microstates
+    from cadd_structure.predict import PredictWorkflow
 
     config = predict_config(engines=[{**engine_entry(engine_id), "seeds": [3, 4]}])
     workflow = PredictWorkflow(config)

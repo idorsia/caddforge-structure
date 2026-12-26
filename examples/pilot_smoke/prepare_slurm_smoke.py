@@ -1,7 +1,7 @@
 """Derive a Slurm smoke-test configuration from the local smoke inputs.
 
 Copies the ligand library to shared storage (workers cannot see local disks) and
-writes a fold/predict config with a GPU worker profile and a shared run directory.
+writes a structure/predict config with a GPU worker profile and a shared run directory.
 
 Usage:
     python prepare_slurm_smoke.py <local-smoke-dir> <shared-dir> --worker-pack <pack> [--gres gpu:1]

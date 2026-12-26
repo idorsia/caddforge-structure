@@ -1,4 +1,4 @@
-"""fold/colabfold-search with a fake ColabFold/MMseqs2 pack and fake installed databases."""
+"""structure/colabfold-search with a fake ColabFold/MMseqs2 pack and fake installed databases."""
 
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ PARTNER = "GSHMLEDPVDAFQPGDLVRVKSGPFKGEEGEVVEIDEENGKAKVRLKF"
 
 
 def install_fake_database(databases_dir: Path, name: str, version: str, db_name: str, *, gpu: bool = True) -> None:
-    """Published installation as written by fold/databases (contents are not searched)."""
+    """Published installation as written by structure/databases (contents are not searched)."""
     directory = databases_dir / f"{name}_{version}"
     directory.mkdir(parents=True)
     (directory / f"{db_name}.dbtype").write_bytes(((8 << 16) if gpu else 0).to_bytes(4, "little"))
@@ -37,7 +37,7 @@ def install_fake_database(databases_dir: Path, name: str, version: str, db_name:
 
 @pytest.fixture
 def search_env(tmp_path, monkeypatch):
-    from cadd_fold.colabfold import ColabFoldSearchConfig
+    from cadd_structure.colabfold import ColabFoldSearchConfig
 
     monkeypatch.setenv("FAKE_COLABFOLD_LOG", str(tmp_path / "colabfold_calls.jsonl"))
     monkeypatch.setenv("FAKE_MMSEQS_LOG", str(tmp_path / "mmseqs_calls.jsonl"))
@@ -73,7 +73,7 @@ def search_env(tmp_path, monkeypatch):
 
 
 def _run(config):
-    from cadd_fold.colabfold import ColabFoldSearchWorkflow
+    from cadd_structure.colabfold import ColabFoldSearchWorkflow
 
     workflow = ColabFoldSearchWorkflow(config)
     job = workflow.prepare_job()
@@ -90,11 +90,11 @@ def test_show_config_exposes_every_field_without_server_url(monkeypatch):
     from caddforge.cli.main import app
     from typer.testing import CliRunner
 
-    from cadd_fold.colabfold import ColabFoldSearchConfig, SearchSettings
+    from cadd_structure.colabfold import ColabFoldSearchConfig, SearchSettings
 
     monkeypatch.setattr(plugins, "_iter_tool_entry_points", list)
-    monkeypatch.setenv("CADD_FORGE_DEV_PLUGINS", "cadd_fold.tool:ColabFoldSearchTool")
-    shown = CliRunner().invoke(app, ["show-config", "fold", "colabfold-search"])
+    monkeypatch.setenv("CADD_FORGE_DEV_PLUGINS", "cadd_structure.tool:ColabFoldSearchTool")
+    shown = CliRunner().invoke(app, ["show-config", "structure", "colabfold-search"])
     assert shown.exit_code == 0, shown.output
     payload = yaml.safe_load(shown.output)
     assert set(payload) == set(ColabFoldSearchConfig.model_fields)
@@ -135,7 +135,7 @@ def test_searches_pairs_publishes_and_reuses_cache(search_env):
     assert result.metrics["cache_hits"] == 0 and result.metrics["searched"] == 3
     manifest_path = Path(result.paths["msa_manifest"])
     manifest = json.loads(manifest_path.read_text())
-    assert manifest["kind"] == "cadd_fold.msa_manifest" and manifest["mode"] == "local"
+    assert manifest["kind"] == "cadd_structure.msa_manifest" and manifest["mode"] == "local"
     assert manifest["identity"]["databases"]["uniref"]["entry_id"] == "uniref30_t1"
     mono, complex_ = manifest["queries"]
     assert mono["chains"][0]["paired_msa"] is None
@@ -172,11 +172,11 @@ def test_cli_run_writes_canonical_result(search_env, monkeypatch, tmp_path):
     from typer.testing import CliRunner
 
     monkeypatch.setattr(plugins, "_iter_tool_entry_points", list)
-    monkeypatch.setenv("CADD_FORGE_DEV_PLUGINS", "cadd_fold.tool:ColabFoldSearchTool")
+    monkeypatch.setenv("CADD_FORGE_DEV_PLUGINS", "cadd_structure.tool:ColabFoldSearchTool")
     config = search_env["make"]()
     path = tmp_path / "search.yaml"
     path.write_text(yaml.safe_dump(config.model_dump(mode="json")))
-    executed = CliRunner().invoke(app, ["run", "fold", "colabfold-search", "--config", str(path)])
+    executed = CliRunner().invoke(app, ["run", "structure", "colabfold-search", "--config", str(path)])
     assert executed.exit_code == 0, (executed.output, executed.exception)
     record = json.loads((config.run_directory / "results" / "result_record.json").read_text())
     assert record["status"] == JobStatus.COMPLETED.value
@@ -184,7 +184,7 @@ def test_cli_run_writes_canonical_result(search_env, monkeypatch, tmp_path):
 
 
 def test_database_change_after_review_fails(search_env):
-    from cadd_fold.colabfold import ColabFoldSearchWorkflow
+    from cadd_structure.colabfold import ColabFoldSearchWorkflow
 
     config = search_env["make"]()
     workflow = ColabFoldSearchWorkflow(config)
@@ -210,7 +210,7 @@ def test_gpu_requires_padded_databases(search_env):
     install_fake_database(search_env["databases"], "uniref30", "cpu", "uniref30_cpu_db", gpu=False)
     config = search_env["make"](databases={"uniref": {"name": "uniref30", "version": "cpu"},
                                            "environmental": {"name": "colabfold_envdb"}}, search={"gpu": True})
-    from cadd_fold.colabfold import ColabFoldSearchWorkflow
+    from cadd_structure.colabfold import ColabFoldSearchWorkflow
 
     with pytest.raises(ValueError, match="not GPU-compatible"):
         ColabFoldSearchWorkflow(config).prepare_job()
@@ -234,7 +234,7 @@ def test_server_mode_records_destination_and_never_mixes_with_local(search_env):
 
 
 def test_alignment_locked_by_live_job_times_out_and_stale_lock_is_reclaimed(search_env):
-    from cadd_fold.colabfold import ColabFoldSearchWorkflow, MSACache
+    from cadd_structure.colabfold import ColabFoldSearchWorkflow, MSACache
 
     config = search_env["make"](queries=[{"name": "mono", "chains": [{"chain_ids": ["A"], "sequence": SEQUENCE}]}])
     workflow = ColabFoldSearchWorkflow(config)
@@ -242,7 +242,7 @@ def test_alignment_locked_by_live_job_times_out_and_stale_lock_is_reclaimed(sear
     lock_dir = config.msa_cache_dir / ".locks"
     lock_dir.mkdir(parents=True)
     # Compute the unpaired key the job will need and lock it as another live process.
-    from cadd_fold.colabfold.workflow import ColabFoldSearchWorkflow as W
+    from cadd_structure.colabfold.workflow import ColabFoldSearchWorkflow as W
 
     reviewed = job.metadata["reviewed_inputs"]
     databases = workflow._verify_databases(reviewed)
@@ -260,7 +260,7 @@ def test_alignment_locked_by_live_job_times_out_and_stale_lock_is_reclaimed(sear
 
 
 def test_predict_takes_msas_from_manifest(search_env, predict_config):
-    from cadd_fold.predict import PredictWorkflow
+    from cadd_structure.predict import PredictWorkflow
 
     _, search = _run(search_env["make"]())
     manifest_path = Path(search.paths["msa_manifest"])
@@ -288,8 +288,8 @@ def test_predict_takes_msas_from_manifest(search_env, predict_config):
 
 
 def test_predict_heteromer_requires_matching_composition(search_env, predict_config):
-    from cadd_fold.msa import MSAError
-    from cadd_fold.predict import PredictWorkflow
+    from cadd_structure.msa import MSAError
+    from cadd_structure.predict import PredictWorkflow
 
     _, search = _run(search_env["make"](queries=[
         {"name": "mono", "chains": [{"chain_ids": ["A"], "sequence": SEQUENCE}]},
@@ -305,7 +305,7 @@ def test_predict_heteromer_requires_matching_composition(search_env, predict_con
 
 
 def test_activation_switch_after_review_keeps_reviewed_database(search_env):
-    from cadd_fold.colabfold import ColabFoldSearchWorkflow
+    from cadd_structure.colabfold import ColabFoldSearchWorkflow
 
     config = search_env["make"]()
     workflow = ColabFoldSearchWorkflow(config)
@@ -335,7 +335,7 @@ def test_plain_http_server_requires_explicit_opt_in(search_env):
 
 
 def test_mixed_index_states_are_rejected(search_env):
-    from cadd_fold.colabfold import ColabFoldSearchWorkflow
+    from cadd_structure.colabfold import ColabFoldSearchWorkflow
 
     databases = search_env["databases"]
     install_fake_database(databases, "colabfold_envdb", "idx", "colabfold_envdb_idx")
@@ -351,8 +351,8 @@ def test_mixed_index_states_are_rejected(search_env):
 def test_predict_rejects_mixed_paired_sources_and_modified_msas(search_env, predict_config, tmp_path):
     from conftest import write_a3m
 
-    from cadd_fold.msa import MSAError
-    from cadd_fold.predict import PredictWorkflow
+    from cadd_structure.msa import MSAError
+    from cadd_structure.predict import PredictWorkflow
 
     _, search = _run(search_env["make"]())
     manifest_path = Path(search.paths["msa_manifest"])
@@ -389,7 +389,7 @@ def test_failed_paired_search_keeps_cached_unpaired_alignments(search_env, monke
 def test_read_fasta_follows_the_colabfold_conventions(tmp_path):
     import gzip
 
-    from cadd_fold.sequences import read_fasta
+    from cadd_structure.sequences import read_fasta
 
     text = (
         "; comment\n"
@@ -422,7 +422,7 @@ def test_read_fasta_follows_the_colabfold_conventions(tmp_path):
     ],
 )
 def test_read_fasta_rejects_malformed_input(tmp_path, text, message):
-    from cadd_fold.sequences import read_fasta
+    from cadd_structure.sequences import read_fasta
 
     path = tmp_path / "bad.fasta"
     path.write_text(text)
@@ -449,7 +449,7 @@ def test_fasta_queries_search_like_inline_queries(search_env):
 
 
 def test_fasta_queries_combine_with_inline_queries_and_are_verified(search_env):
-    from cadd_fold.colabfold import ColabFoldSearchWorkflow
+    from cadd_structure.colabfold import ColabFoldSearchWorkflow
 
     make, root = search_env["make"], search_env["root"]
     fasta = root / "more.fasta"

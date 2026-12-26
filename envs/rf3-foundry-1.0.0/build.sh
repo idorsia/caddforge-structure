@@ -5,12 +5,12 @@
 #   build.sh <work-dir> <output-archive> [--from-lock]
 #
 # Example:
-#   build.sh /path/to/local_scratch/cadd_fold_build \
-#     /path/to/envs/cadd-fold-rf3-foundry-1.0.0_$(date +%F).tar.gz --from-lock
+#   build.sh /path/to/local_scratch/cadd_structure_build \
+#     /path/to/envs/cadd-structure-rf3-foundry-1.0.0_$(date +%F).tar.gz --from-lock
 #
 # Model parameters are not part of the pack; they are provisioned with
-# `caddforge run fold databases` (rf3_weights) and referenced from the
-# fold/predict engine settings.
+# `caddforge run structure databases` (rf3_weights) and referenced from the
+# structure/predict engine settings.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 ENV_NAME="env-rf3-foundry-1.0.0"

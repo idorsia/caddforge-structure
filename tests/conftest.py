@@ -291,7 +291,7 @@ def write_template(
 
 @pytest.fixture
 def predict_inputs(tmp_path):
-    """Everything a local fold/predict run needs, with the fake engines."""
+    """Everything a local structure/predict run needs, with the fake engines."""
     checkpoint = tmp_path / "of3-ob-test.pt"
     checkpoint.write_bytes(b"fake parameters")
     boltz = tmp_path / "boltz2"
@@ -337,7 +337,7 @@ def engine_entry(predict_inputs):
 
 @pytest.fixture
 def predict_config(predict_inputs):
-    from cadd_fold.predict import PredictConfig
+    from cadd_structure.predict import PredictConfig
 
     root = predict_inputs["root"]
 

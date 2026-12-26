@@ -2,7 +2,7 @@
 # Build a development Slurm *worker* environment pack for the Cofoldia pilot.
 #
 # Workers cannot see editable checkouts, so this builds wheels using the
-# versions in the sibling Core and MD checkouts and in this Fold checkout.
+# versions in the sibling Core and MD checkouts and in this Structure checkout.
 # Prepare the compatible candidate checkouts before building the worker pack.
 #
 # Usage:
@@ -12,7 +12,7 @@ set -euo pipefail
 work=${1:?work directory required}
 archive=${2:?output archive required}
 root="$(cd "$(dirname "$0")/../../.." && pwd)"
-prefix="$work/env-fold-worker-dev"
+prefix="$work/env-structure-worker-dev"
 wheels="$work/worker-wheels"
 
 mkdir -p "$work/tmp" "$work/pkgs" "$work/pip-cache" "$wheels"
@@ -26,7 +26,7 @@ if [[ -e "$prefix" ]]; then
 fi
 rm -f "$wheels"/*.whl
 micromamba run -n caddforge python -m pip wheel --no-deps -w "$wheels" \
-  "$root/caddforge-core" "$root/caddforge-md" "$root/caddforge-fold"
+  "$root/caddforge-core" "$root/caddforge-md" "$root/caddforge-structure"
 
 # Python 3.10 PyTorch can require setuptools<82. Resolve it in Conda so pip
 # does not replace Conda-managed files that conda-pack needs to verify.
@@ -38,7 +38,7 @@ micromamba run -p "$prefix" python -m pip install \
   "openmm>=8.2,<9" "scipy>=1.11"
 micromamba run -p "$prefix" python -m pip check
 micromamba run -p "$prefix" python -c \
-  "import cadd_fold.tool, caddforge.core.env_cache, cadd_md.cluster_complexes, cadd_md.minimize.preparation, cadd_docking.gnina, posebusters, openmm, parmed; print('imports ok')"
+  "import cadd_structure.tool, caddforge.core.env_cache, cadd_md.cluster_complexes, cadd_md.minimize.preparation, cadd_docking.gnina, posebusters, openmm, parmed; print('imports ok')"
 # md/minimize (Cofoldia minimization phase) runs AmberTools from the worker environment.
 for tool in pdb4amber antechamber sqm parmchk2 tleap; do
   [[ -x "$prefix/bin/$tool" ]] || { echo "AmberTools executable missing: $tool" >&2; exit 1; }

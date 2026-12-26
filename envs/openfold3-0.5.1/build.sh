@@ -5,8 +5,8 @@
 #   build.sh <work-dir> <output-archive> [--from-lock]
 #
 # Example:
-#   build.sh /path/to/local_scratch/cadd_fold_build \
-#     /path/to/envs/cadd-fold-openfold3-0.5.1_$(date +%F).tar.gz --from-lock
+#   build.sh /path/to/local_scratch/cadd_structure_build \
+#     /path/to/envs/cadd-structure-openfold3-0.5.1_$(date +%F).tar.gz --from-lock
 #
 # The environment is created under <work-dir>; package caches and temporary
 # files are kept there as well. The archive and its .sha256 sidecar are written

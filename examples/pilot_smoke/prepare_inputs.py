@@ -1,4 +1,4 @@
-"""Prepare the public T4 lysozyme L99A smoke-test inputs for fold/predict.
+"""Prepare the public T4 lysozyme L99A smoke-test inputs for structure/predict.
 
 The smoke test checks mechanics only (engine environment, weights, one model load,
 chemistry mapping, QC and publication). It runs in explicit single-sequence mode

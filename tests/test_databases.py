@@ -1,4 +1,4 @@
-"""fold/databases: catalogue, downloads, installation, publication and activation."""
+"""structure/databases: catalogue, downloads, installation, publication and activation."""
 
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ pytestmark = pytest.mark.filterwarnings("ignore::DeprecationWarning")
 @pytest.fixture
 def db_env(tmp_path, range_server, monkeypatch):
     """Upstream archives, fake ColabFold pack and a config factory."""
-    from cadd_fold.databases import DatabasesConfig
+    from cadd_structure.databases import DatabasesConfig
 
     monkeypatch.setenv("FAKE_MMSEQS_LOG", str(tmp_path / "mmseqs_calls.jsonl"))
     pack = build_tool_pack(tmp_path)
@@ -59,7 +59,7 @@ def db_env(tmp_path, range_server, monkeypatch):
 
 
 def _run(config):
-    from cadd_fold.databases import DatabasesWorkflow
+    from cadd_structure.databases import DatabasesWorkflow
 
     workflow = DatabasesWorkflow(config)
     job = workflow.prepare_job()
@@ -72,7 +72,7 @@ def _calls(root: Path) -> list[list[str]]:
 
 
 def test_catalogue_latest_versions():
-    from cadd_fold.databases import CATALOG, latest
+    from cadd_structure.databases import CATALOG, latest
 
     assert latest("uniref30").version == "2601"
     assert latest("colabfold_envdb").version == "2023"
@@ -88,11 +88,11 @@ def test_show_config_lists_latest_and_round_trips(monkeypatch):
     from caddforge.cli.main import app
     from typer.testing import CliRunner
 
-    from cadd_fold.databases import DatabaseRequest, DatabasesConfig, DownloadOptions
+    from cadd_structure.databases import DatabaseRequest, DatabasesConfig, DownloadOptions
 
     monkeypatch.setattr(plugins, "_iter_tool_entry_points", list)
-    monkeypatch.setenv("CADD_FORGE_DEV_PLUGINS", "cadd_fold.tool:DatabasesTool")
-    shown = CliRunner().invoke(app, ["show-config", "fold", "databases"])
+    monkeypatch.setenv("CADD_FORGE_DEV_PLUGINS", "cadd_structure.tool:DatabasesTool")
+    shown = CliRunner().invoke(app, ["show-config", "structure", "databases"])
     assert shown.exit_code == 0, shown.output
     payload = yaml.safe_load(shown.output)
     assert set(payload) == set(DatabasesConfig.model_fields)
@@ -147,7 +147,7 @@ def test_installs_publishes_and_activates(db_env):
     assert active["databases"]["env"]["db_name"] == "env_a"
     assert active["databases"]["u"]["manifest_sha256"] == (installed / "READY").read_text().strip()
     assert not (databases / ".staging" / "u_a").exists()
-    assert not (root / "work1" / "cadd_fold_databases" / "u_a").exists()
+    assert not (root / "work1" / "cadd_structure_databases" / "u_a").exists()
     calls = _calls(root)
     index = next(call for call in calls if call[0] == "createindex")
     assert index[index.index("--index-subset") + 1] == "10"
@@ -170,11 +170,11 @@ def test_cli_run_writes_canonical_result(db_env, monkeypatch, tmp_path):
     from typer.testing import CliRunner
 
     monkeypatch.setattr(plugins, "_iter_tool_entry_points", list)
-    monkeypatch.setenv("CADD_FORGE_DEV_PLUGINS", "cadd_fold.tool:DatabasesTool")
+    monkeypatch.setenv("CADD_FORGE_DEV_PLUGINS", "cadd_structure.tool:DatabasesTool")
     config = db_env["make"]([db_env["custom"]("u", "a", "uniref_a.db.tar.gz", "uniref_a_db")])
     path = tmp_path / "databases.yaml"
     path.write_text(yaml.safe_dump(config.model_dump(mode="json")))
-    executed = CliRunner().invoke(app, ["run", "fold", "databases", "--config", str(path)])
+    executed = CliRunner().invoke(app, ["run", "structure", "databases", "--config", str(path)])
     assert executed.exit_code == 0, (executed.output, executed.exception)
     record = json.loads((config.run_directory / "results" / "result_record.json").read_text())
     assert record["status"] == JobStatus.COMPLETED.value
@@ -212,11 +212,11 @@ def test_work_dir_fallback_on_full_volume(db_env, monkeypatch):
     assert result.status == JobStatus.COMPLETED, result.metrics
     manifest = json.loads((config.databases_dir / "u_a" / "install_manifest.json").read_text())
     assert manifest["details"]["work_dir"] == str(root / "work2")
-    assert not (root / "work1" / "cadd_fold_databases" / "u_a").exists()
+    assert not (root / "work1" / "cadd_structure_databases" / "u_a").exists()
 
 
 def test_resumes_partial_download(db_env, tmp_path):
-    from cadd_fold.databases.download import DownloadSettings, download
+    from cadd_structure.databases.download import DownloadSettings, download
 
     server = db_env["server"]
     payload = os.urandom(5 * 1024 * 1024 + 17)
@@ -241,7 +241,7 @@ def test_resumes_partial_download(db_env, tmp_path):
 
 
 def test_size_mismatch_is_rejected(db_env, tmp_path):
-    from cadd_fold.databases.download import DownloadError, DownloadSettings, download
+    from cadd_structure.databases.download import DownloadError, DownloadSettings, download
 
     server = db_env["server"]
     (server.root / "blob.bin").write_bytes(b"x" * 100)
@@ -284,7 +284,7 @@ def test_dry_run_downloads_nothing(db_env):
 def test_lock_held_by_live_process_and_stale_reclaim(tmp_path):
     import socket
 
-    from cadd_fold.locks import LockedError, exclusive_lock
+    from cadd_structure.locks import LockedError, exclusive_lock
 
     lock = tmp_path / "x.lock"
     lock.write_text(json.dumps({"host": socket.gethostname(), "pid": os.getppid(), "job_id": "other"}))
@@ -300,7 +300,7 @@ def test_installs_on_shares_that_reject_metadata_changes(db_env, monkeypatch):
     """CIFS/SMB: chmod/utime/copystat fail on shared paths; content copies must suffice."""
     import shutil
 
-    from cadd_fold.databases import install
+    from cadd_structure.databases import install
 
     make, custom, root = db_env["make"], db_env["custom"], db_env["root"]
     shared = (root / "archives", root / "databases")
@@ -337,7 +337,7 @@ def test_installs_on_shares_that_reject_metadata_changes(db_env, monkeypatch):
 
 
 def test_free_space_reserve_stops_extraction(db_env, monkeypatch):
-    from cadd_fold.databases import install
+    from cadd_structure.databases import install
 
     monkeypatch.setattr(install, "_free_bytes", lambda path: 0)
     config = db_env["make"]([db_env["custom"]("u", "a", "uniref_a.db.tar.gz", "uniref_a_db")],
@@ -382,7 +382,7 @@ def test_interrupted_fasta_build_resumes(db_env, monkeypatch):
 
 
 def test_full_databases_volume_is_not_a_work_dir_problem(db_env, monkeypatch):
-    from cadd_fold.databases import install
+    from cadd_structure.databases import install
 
     make, custom, root = db_env["make"], db_env["custom"], db_env["root"]
     monkeypatch.setenv("FAKE_MMSEQS_ENOSPC", "createindex")
@@ -398,7 +398,7 @@ def test_full_databases_volume_is_not_a_work_dir_problem(db_env, monkeypatch):
 def test_leased_locks_expire_across_hosts(tmp_path):
     from datetime import datetime, timedelta, timezone
 
-    from cadd_fold.locks import LockedError, exclusive_lock
+    from cadd_structure.locks import LockedError, exclusive_lock
 
     lock = tmp_path / "x.lock"
     fresh = datetime.now(timezone.utc).isoformat()
@@ -525,7 +525,7 @@ def test_adopting_a_parameter_file_falls_back_to_a_verified_copy(db_env, monkeyp
     import errno
     import hashlib
 
-    from cadd_fold.databases import install
+    from cadd_structure.databases import install
 
     make, custom = db_env["make"], db_env["custom"]
     upstream = db_env["server"].root

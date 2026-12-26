@@ -1,4 +1,4 @@
-"""fold/predict end to end with a fake OpenFold3 engine pack."""
+"""structure/predict end to end with a fake OpenFold3 engine pack."""
 
 from __future__ import annotations
 
@@ -21,7 +21,7 @@ def _rows(path: Path) -> list[dict[str, str]]:
 
 
 def _run(config):
-    from cadd_fold.predict import PredictWorkflow
+    from cadd_structure.predict import PredictWorkflow
 
     workflow = PredictWorkflow(config)
     job = workflow.prepare_job()
@@ -33,23 +33,23 @@ def test_show_config_exposes_every_field(monkeypatch, tmp_path):
     from caddforge.cli.main import app
     from typer.testing import CliRunner
 
-    from cadd_fold.predict import PredictConfig
+    from cadd_structure.predict import PredictConfig
 
     monkeypatch.setattr(plugins, "_iter_tool_entry_points", list)
-    monkeypatch.setenv("CADD_FORGE_DEV_PLUGINS", "cadd_fold.tool:PredictTool")
+    monkeypatch.setenv("CADD_FORGE_DEV_PLUGINS", "cadd_structure.tool:PredictTool")
     listing = CliRunner().invoke(app, ["list-tools"])
     assert listing.exit_code == 0 and "predict" in listing.output
-    shown = CliRunner().invoke(app, ["show-config", "fold", "predict"])
+    shown = CliRunner().invoke(app, ["show-config", "structure", "predict"])
     assert shown.exit_code == 0, shown.output
     payload = yaml.safe_load(shown.output)
     assert set(payload) == set(PredictConfig.model_fields)
     engine = payload["engines"][0]
-    from cadd_fold.engines import OpenFold3Settings
+    from cadd_structure.engines import OpenFold3Settings
 
     assert set(engine) == set(OpenFold3Settings.model_fields)
     assert set(payload["protein_chains"][0]) == {"chain_ids", "sequence", "unpaired_msa_path", "paired_msa_path",
                                                  "templates"}
-    from cadd_fold.templates import TemplateSpec
+    from cadd_structure.templates import TemplateSpec
 
     assert set(payload["protein_chains"][0]["templates"][0]) == set(TemplateSpec.model_fields)
     parsed = PredictConfig.model_validate(payload)
@@ -63,11 +63,11 @@ def test_cli_run_writes_canonical_result(monkeypatch, predict_config, tmp_path):
     from typer.testing import CliRunner
 
     monkeypatch.setattr(plugins, "_iter_tool_entry_points", list)
-    monkeypatch.setenv("CADD_FORGE_DEV_PLUGINS", "cadd_fold.tool:PredictTool")
+    monkeypatch.setenv("CADD_FORGE_DEV_PLUGINS", "cadd_structure.tool:PredictTool")
     config = predict_config()
     path = tmp_path / "predict.yaml"
     path.write_text(yaml.safe_dump(config.model_dump(mode="json")))
-    executed = CliRunner().invoke(app, ["run", "fold", "predict", "--config", str(path)])
+    executed = CliRunner().invoke(app, ["run", "structure", "predict", "--config", str(path)])
     assert executed.exit_code == 0, (executed.output, executed.exception)
     record = json.loads((config.run_directory / "results/result_record.json").read_text())
     assert record["status"] == JobStatus.COMPLETED.value
@@ -96,7 +96,7 @@ def test_predicts_maps_and_classifies(monkeypatch, predict_config):
     assert config.engine_env_cache_dir.stat().st_mode & 0o022 == 0
     root = result.paths["predictions_dir"]
     assert root == config.run_directory / "results" / "predict"
-    assert not list(config.run_directory.glob("cadd_fold_predict_*"))
+    assert not list(config.run_directory.glob("cadd_structure_predict_*"))
     assert (config.run_directory / "logs" / "openfold3.stdout.log").is_file()
     rows = _rows(result.paths["pose_manifest"])
     assert len(rows) == 3 * 2
@@ -184,7 +184,7 @@ def test_posebusters_runs_on_mapped_pose(monkeypatch, predict_config):
 
 
 def test_preflight_errors_are_actionable(predict_config, predict_inputs, tmp_path):
-    from cadd_fold.predict import PredictWorkflow
+    from cadd_structure.predict import PredictWorkflow
 
     Path(f"{predict_inputs['pack']}.sha256").unlink()
     with pytest.raises(Exception, match="caddforge pack-env"):
@@ -212,7 +212,7 @@ def test_single_sequence_mode_is_explicit(predict_config):
 
 
 def test_config_validation():
-    from cadd_fold.predict import PredictConfig
+    from cadd_structure.predict import PredictConfig
 
     base = {
         "protein_chains": [{"chain_ids": ["A"], "sequence": SEQUENCE}],
@@ -247,7 +247,7 @@ def test_parallel_pose_qc_matches_serial(predict_config, tmp_path):
 
 
 def test_one_failing_pose_keeps_the_manifest(monkeypatch, predict_config):
-    import cadd_fold.predict.workflow as module
+    import cadd_structure.predict.workflow as module
 
     original = module.map_prediction
 
@@ -273,7 +273,7 @@ def test_one_failing_pose_keeps_the_manifest(monkeypatch, predict_config):
 
 @pytest.mark.parametrize("target", ["write_receptor_pdb", "classify", "copy_verified"])
 def test_infrastructure_errors_reduce_coverage(monkeypatch, predict_config, target):
-    import cadd_fold.predict.workflow as module
+    import cadd_structure.predict.workflow as module
 
     original = getattr(module, target)
 
@@ -342,11 +342,11 @@ def test_checkpoint_sidecar_mismatch_fails(predict_config, predict_inputs):
 
 
 def _write_msa_manifest(root: Path, alignment: Path, sequence: str = SEQUENCE) -> Path:
-    """Write a minimal ``fold/colabfold-search`` manifest for one alignment."""
+    """Write a minimal ``structure/colabfold-search`` manifest for one alignment."""
     import hashlib
 
     manifest = {
-        "kind": "cadd_fold.msa_manifest",
+        "kind": "cadd_structure.msa_manifest",
         "schema_version": 1,
         "queries": [
             {
@@ -374,7 +374,7 @@ def test_manifest_alignments_survive_a_rebuilt_worker_config(predict_config, pre
     inference. That silently produced MSA-free receptors, with no failure and no
     engine error, so the alignment has to be recovered where it is consumed.
     """
-    from cadd_fold.predict import PredictConfig, PredictWorkflow
+    from cadd_structure.predict import PredictConfig, PredictWorkflow
 
     manifest = _write_msa_manifest(predict_inputs["root"], predict_inputs["msa"])
     config = predict_config(
@@ -400,7 +400,7 @@ def test_manifest_alignments_survive_a_rebuilt_worker_config(predict_config, pre
 
 def test_worker_refuses_to_predict_without_a_required_alignment(predict_config, predict_inputs):
     """``msa.on_missing: fail`` binds the worker, not only submission."""
-    from cadd_fold.predict import PredictConfig, PredictWorkflow
+    from cadd_structure.predict import PredictConfig, PredictWorkflow
 
     manifest = _write_msa_manifest(predict_inputs["root"], predict_inputs["msa"])
     config = predict_config(
@@ -418,7 +418,7 @@ def test_worker_refuses_to_predict_without_a_required_alignment(predict_config, 
 
 
 def test_runner_overrides_cannot_change_owned_settings():
-    from cadd_fold.engines import OpenFold3Settings
+    from cadd_structure.engines import OpenFold3Settings
 
     with pytest.raises(ValueError, match="experiment_settings.seeds"):
         OpenFold3Settings(
@@ -436,8 +436,8 @@ def test_staged_alignments_keep_their_own_bytes(tmp_path, predict_inputs):
     """Identical sequences with different alignments never share a staged file."""
     import hashlib
 
-    from cadd_fold.chemistry import load_microstates
-    from cadd_fold.engines import (
+    from cadd_structure.chemistry import load_microstates
+    from cadd_structure.engines import (
         ChainInput,
         ComplexRequest,
         OpenFold3Engine,
@@ -470,7 +470,7 @@ def test_staged_alignments_keep_their_own_bytes(tmp_path, predict_inputs):
 
 
 def test_identical_sequence_entries_and_long_chain_ids_are_rejected():
-    from cadd_fold.predict import PredictConfig
+    from cadd_structure.predict import PredictConfig
 
     base = {"ligands_path": "x.sdf", "engines": [{"env_pack_path": "p.tar.gz", "checkpoint_path": "c.pt"}]}
     with pytest.raises(ValueError, match="identical sequences"):
@@ -485,7 +485,7 @@ def test_identical_sequence_entries_and_long_chain_ids_are_rejected():
 
 
 def _publish_with_damage(monkeypatch, damaged_attempts: set[int]):
-    import cadd_fold.predict.workflow as module
+    import cadd_structure.predict.workflow as module
 
     calls = {"n": 0}
     original = module.publish_closed_tree
@@ -529,7 +529,7 @@ def test_unresolved_publication_exposes_no_manifest(monkeypatch, predict_config)
 
 
 def test_changed_pack_after_review_is_rejected(predict_config, predict_inputs):
-    from cadd_fold.predict import PredictWorkflow
+    from cadd_structure.predict import PredictWorkflow
 
     config = predict_config()
     workflow = PredictWorkflow(config)
@@ -543,7 +543,7 @@ def test_changed_pack_after_review_is_rejected(predict_config, predict_inputs):
 
 
 def test_changed_ligands_after_review_are_rejected(predict_config, predict_inputs):
-    from cadd_fold.predict import PredictWorkflow
+    from cadd_structure.predict import PredictWorkflow
 
     workflow = PredictWorkflow(predict_config())
     job = workflow.prepare_job()
@@ -575,8 +575,8 @@ def test_engine_reads_the_verified_staged_checkpoint(predict_config, predict_inp
 
 
 def test_pipeline_ports_bind_top_level_fields_only():
-    from cadd_fold.predict import PredictConfig
-    from cadd_fold.tool import PredictTool
+    from cadd_structure.predict import PredictConfig
+    from cadd_structure.tool import PredictTool
 
     fields = {port.config_field for port in PredictTool.input_ports}
     assert fields == {"ligands_path", "msa_manifest_path"}
@@ -589,7 +589,7 @@ def test_engine_environment_drops_worker_activation_variables(monkeypatch, tmp_p
     from caddforge.core.env_cache import PackedEnvironment
     from caddforge.core.runtime_context import RuntimeContext
 
-    from cadd_fold.predict.workflow import PredictWorkflow
+    from cadd_structure.predict.workflow import PredictWorkflow
 
     monkeypatch.setenv("RDBASE", f"{sys.prefix}/share/RDKit")
     monkeypatch.setenv("PYTHONPATH", "/somewhere")
@@ -606,7 +606,7 @@ def test_engine_environment_drops_worker_activation_variables(monkeypatch, tmp_p
 @pytest.mark.parametrize("phase", ["data", "verification", "commit"])
 def test_publication_permission_error_retains_scratch(monkeypatch, predict_config, phase):
     """A filesystem error anywhere in publication fails the job and keeps scratch."""
-    import cadd_fold.predict.workflow as module
+    import cadd_structure.predict.workflow as module
 
     config = predict_config()
     published = (config.run_directory / "results" / "predict").resolve()
@@ -649,7 +649,7 @@ def test_publication_permission_error_retains_scratch(monkeypatch, predict_confi
 def test_damaged_cached_checkpoint_is_restaged(tmp_path, caplog):
     import hashlib
 
-    from cadd_fold.runtime import stage_verified_file
+    from cadd_structure.runtime import stage_verified_file
 
     source = tmp_path / "weights.pt"
     source.write_bytes(b"model parameters v1")
@@ -659,7 +659,7 @@ def test_damaged_cached_checkpoint_is_restaged(tmp_path, caplog):
     assert staged.read_bytes() == source.read_bytes()
     # Same size, different bytes: a size or marker check would accept it.
     staged.write_bytes(b"model parameters XX")
-    with caplog.at_level("WARNING", logger="cadd_fold.runtime"):
+    with caplog.at_level("WARNING", logger="cadd_structure.runtime"):
         restaged = stage_verified_file(source, digest, cache)
     assert restaged == staged
     assert hashlib.sha256(restaged.read_bytes()).hexdigest() == digest
@@ -670,7 +670,7 @@ def test_damaged_cached_checkpoint_is_restaged(tmp_path, caplog):
 def test_damaged_cache_and_changed_source_fail(tmp_path):
     import hashlib
 
-    from cadd_fold.runtime import InputChangedError, stage_verified_file
+    from cadd_structure.runtime import InputChangedError, stage_verified_file
 
     source = tmp_path / "weights.pt"
     source.write_bytes(b"model parameters v1")

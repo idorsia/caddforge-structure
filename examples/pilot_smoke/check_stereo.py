@@ -19,8 +19,8 @@ from pathlib import Path
 from rdkit import Chem
 from rdkit.Geometry import Point3D
 
-from cadd_fold.chemistry import _skeleton, load_microstates, predicted_connectivity
-from cadd_fold.structures import read_complex
+from cadd_structure.chemistry import _skeleton, load_microstates, predicted_connectivity
+from cadd_structure.structures import read_complex
 
 
 def cip(molecule) -> dict[int, str]:

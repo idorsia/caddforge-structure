@@ -1,6 +1,6 @@
 """Verify a downloaded checkpoint and publish it with a SHA-256 sidecar.
 
-Interim helper until ``fold/databases`` provisions weights.
+Interim helper until ``structure/databases`` provisions weights.
 
 Usage:
     python publish_weights.py <downloaded-file> <destination-file> --expected-size <bytes>

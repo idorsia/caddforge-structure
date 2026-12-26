@@ -1,21 +1,21 @@
-# caddforge-fold
+# caddforge-structure
 
 Protein–ligand cofolding (Cofoldia) for the CADDForge toolbox.
 
 Version **0.1.0** is the first release candidate. Tools:
 
-- `fold/databases`: download, verify, install and activate the ColabFold MMseqs2
+- `structure/databases`: download, verify, install and activate the ColabFold MMseqs2
   databases (`uniref30_2601`, `colabfold_envdb_2023` by default) and model
   parameters.
-- `fold/colabfold-search`: per-chain unpaired (and, for heteromers, paired) MSAs
+- `structure/colabfold-search`: per-chain unpaired (and, for heteromers, paired) MSAs
   from the local databases with an immutable shared cache; writes
   `msa_manifest.json`.
-- `fold/predict`: cofolding with one or more engines (`openfold3`: OpenFold3
+- `structure/predict`: cofolding with one or more engines (`openfold3`: OpenFold3
   0.5.1 with OpenBind-0 parameters; `boltz`: Boltz-2 from boltz-community 2.15.2;
   `rf3`: RoseTTAFold3 from rc-foundry 1.0.0) for one receptor and every microstate
   of a prepared ligand library; takes MSAs from explicit paths or an
   `msa_manifest_path`, and every engine reuses the same alignments.
-- `fold/cofoldia`: campaign workflow (MSA → prediction with every engine →
+- `structure/cofoldia`: campaign workflow (MSA → prediction with every engine →
   cluster #1 → GNINA → cluster #2 → `md/minimize` → cluster #3) as a
   local registry coordinator over registered child jobs. `preset` (`standard`,
   `fast`, `prediction_only`, `custom`) bundles the optional phase switches; an
@@ -30,25 +30,25 @@ Version **0.1.0** is the first release candidate. Tools:
   histidine needs an explicit `minimization.settings.residue_states` entry, and
   the worker pack needs AmberTools and ParmEd
   (`examples/pilot_smoke/build_worker_pack.sh`).
-- Engine adapters must pass `cadd_fold.engines.conformance`
+- Engine adapters must pass `cadd_structure.engines.conformance`
   (`tests/test_engine_conformance.py` runs it for every registered engine).
 
-The [Fold guide](https://github.com/idorsia/caddforge-docs/blob/main/docs/plugins/fold.md)
+The [Structure guide](https://github.com/idorsia/caddforge-docs/blob/main/docs/plugins/structure.md)
 describes configuration and outputs. After publication, install the plugin in a
-separate environment with `python -m pip install caddforge-fold==0.1.0`.
+separate environment with `python -m pip install caddforge-structure==0.1.0`.
 
 ```bash
-caddforge show-config fold databases > databases.yaml       # once per site
-caddforge run fold databases --config databases.yaml
-caddforge show-config fold colabfold-search > search.yaml
-caddforge run fold colabfold-search --config search.yaml     # -> msa_manifest.json
+caddforge show-config structure databases > databases.yaml       # once per site
+caddforge run structure databases --config databases.yaml
+caddforge show-config structure colabfold-search > search.yaml
+caddforge run structure colabfold-search --config search.yaml     # -> msa_manifest.json
 ```
 
 Environment packs are built from `envs/colabfold-1.6.3/build.sh` (ColabFold 1.6.3
 search + MMseqs2 `20-ae60e` GPU build), `envs/openfold3-0.5.1/build.sh`,
 `envs/boltz-community-2.15.2/build.sh` and `envs/rf3-foundry-1.0.0/build.sh`
 (`--from-lock` reproduces the validated lock). Model parameters are catalogue
-entries of `fold/databases` (`openfold3_weights`, `boltz2_weights`, `rf3_weights`)
+entries of `structure/databases` (`openfold3_weights`, `boltz2_weights`, `rf3_weights`)
 and are downloaded directly into their installation directory, so they are stored
 once and never occupy `archive_dir`.
 
@@ -66,7 +66,7 @@ once and never occupy `archive_dir`.
   weight downloads. Structural templates are used only when listed in
   `protein_chains[].templates` (user-supplied PDB/mmCIF, aligned to the declared
   sequence, which stays authoritative). An MSA server is used only with
-  `msa.mode: server` and an explicit `msa.server_url`. `fold/colabfold-search`
+  `msa.mode: server` and an explicit `msa.server_url`. `structure/colabfold-search`
   also reads queries from FASTA files (`fasta_paths`; `:` separates the chains of
   a complex). Offline environment variables and proxy settings for
   engine subprocesses are best-effort measures, not enforced isolation.
@@ -76,12 +76,12 @@ once and never occupy `archive_dir`.
 - Native confidences are kept per engine and are not comparable across engines.
   Cofolding confidences are not binding affinities.
 
-## `fold/predict`
+## `structure/predict`
 
 ```bash
-caddforge show-config fold predict > predict.yaml
+caddforge show-config structure predict > predict.yaml
 # edit protein_chains, ligands_path and the engines you want (one entry per engine)
-caddforge run fold predict --config predict.yaml --backend slurm
+caddforge run structure predict --config predict.yaml --backend slurm
 ```
 
 Minimal configuration (all other fields have defaults; see `show-config`):
@@ -95,7 +95,7 @@ ligands_path: ligands.sdf
 pocket_residues: ["A:12", "A:15"]     # one-based positions in the declared sequence
 engines:
   - engine: openfold3
-    env_pack_path: /path/to/cadd-fold-openfold3-0.5.1.tar.gz
+    env_pack_path: /path/to/cadd-structure-openfold3-0.5.1.tar.gz
     checkpoint_path: /path/to/of3-ob-2025-06-30-174k.pt
     seeds: [42, 43]
     diffusion_samples: 5
@@ -105,7 +105,7 @@ sbatch_options: ["--gres=gpu:1"]
 Python:
 
 ```python
-from cadd_fold.predict import PredictConfig, PredictWorkflow
+from cadd_structure.predict import PredictConfig, PredictWorkflow
 
 config = PredictConfig.from_yaml("predict.yaml")
 workflow = PredictWorkflow(config)

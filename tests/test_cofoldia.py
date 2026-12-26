@@ -1,4 +1,4 @@
-"""fold/cofoldia end to end on the local backend: predict -> cluster -> GNINA -> cluster.
+"""structure/cofoldia end to end on the local backend: predict -> cluster -> GNINA -> cluster.
 
 Uses the fake OpenFold3 pack, a fake GNINA executable and the real
 md/cluster-complexes. Geometry is synthetic; the tests exercise orchestration,
@@ -27,7 +27,7 @@ def _rows(path: Path) -> list[dict[str, str]]:
 
 @pytest.fixture
 def cofoldia_config(predict_inputs, tmp_path, monkeypatch):
-    from cadd_fold.cofoldia import CofoldiaConfig
+    from cadd_structure.cofoldia import CofoldiaConfig
 
     monkeypatch.setenv("FAKE_OF3_LIGAND_CENTER", "20,-4,0")  # next to the fake backbone
     monkeypatch.setenv("FAKE_GNINA_LOG", str(tmp_path / "gnina_calls.jsonl"))
@@ -71,7 +71,7 @@ def cofoldia_config(predict_inputs, tmp_path, monkeypatch):
 
 
 def _run(config):
-    from cadd_fold.cofoldia import CofoldiaWorkflow
+    from cadd_structure.cofoldia import CofoldiaWorkflow
 
     workflow = CofoldiaWorkflow(config)
     job = workflow.prepare_job()
@@ -80,7 +80,7 @@ def _run(config):
 
 def test_node_local_cache_dir_keeps_submit_host_symlinks(cofoldia_config, tmp_path):
     """Compute nodes may lack the submit host's symlink target (e.g. /scratch -> /data)."""
-    from cadd_fold.predict.config import PredictConfig
+    from cadd_structure.predict.config import PredictConfig
 
     target = tmp_path / "data" / "scratch"
     target.mkdir(parents=True)
@@ -102,26 +102,26 @@ def test_show_config_exposes_every_field_without_site_paths(monkeypatch):
     from caddforge.cli.main import app
     from typer.testing import CliRunner
 
-    from cadd_fold.cofoldia import CofoldiaConfig, GninaSettings
+    from cadd_structure.cofoldia import CofoldiaConfig, GninaSettings
 
     monkeypatch.setattr(plugins, "_iter_tool_entry_points", list)
-    monkeypatch.setenv("CADD_FORGE_DEV_PLUGINS", "cadd_fold.tool:CofoldiaTool")
-    shown = CliRunner().invoke(app, ["show-config", "fold", "cofoldia"])
+    monkeypatch.setenv("CADD_FORGE_DEV_PLUGINS", "cadd_structure.tool:CofoldiaTool")
+    shown = CliRunner().invoke(app, ["show-config", "structure", "cofoldia"])
     assert shown.exit_code == 0, shown.output
     payload = yaml.safe_load(shown.output)
     assert set(payload) == set(CofoldiaConfig.model_fields)
     assert set(payload["docking"]["gnina"]) == set(GninaSettings.model_fields)
-    from cadd_fold.cofoldia.config import PhaseCompute
+    from cadd_structure.cofoldia.config import PhaseCompute
 
     assert set(payload["prediction"]["engine_compute"]["openfold3"]) == set(PhaseCompute.model_fields)
     assert payload["docking"]["compute"]["slurm_cpus_per_task"] == 8
-    from cadd_fold.cofoldia.config import MINIMIZE_BOUND_FIELDS, MinimizeSettings
+    from cadd_structure.cofoldia.config import MINIMIZE_BOUND_FIELDS, MinimizeSettings
 
     assert set(payload["minimization"]["settings"]) == set(MinimizeSettings.model_fields)
     assert not MINIMIZE_BOUND_FIELDS & set(payload["minimization"]["settings"])
     assert payload["minimization"]["settings"]["mode"] == "pocket_restrained"
     assert payload["minimization"]["compute"]["slurm_cpus_per_task"] == 8
-    from cadd_fold.cofoldia.config import ClusterSettings
+    from cadd_structure.cofoldia.config import ClusterSettings
 
     cluster3 = payload["clustering_post_minimization"]
     # The optional phases are preset-governed in the example; `standard` turns them on.
@@ -235,7 +235,7 @@ def test_minimization_requires_explicit_histidine_states(cofoldia_config):
 
 
 def test_failed_docking_reduces_coverage_and_resume_reuses_completed_work(cofoldia_config, monkeypatch, tmp_path):
-    from cadd_fold.cofoldia import CofoldiaWorkflow, resume_inspect
+    from cadd_structure.cofoldia import CofoldiaWorkflow, resume_inspect
 
     monkeypatch.setenv("FAKE_GNINA_FAIL", "1")
     config = cofoldia_config()
@@ -269,7 +269,7 @@ def test_fatal_only_microstate_is_a_scientific_outcome(cofoldia_config, monkeypa
 
 
 def test_preparation_rejects_missing_msas(cofoldia_config):
-    from cadd_fold.cofoldia import CofoldiaWorkflow
+    from cadd_structure.cofoldia import CofoldiaWorkflow
 
     config = cofoldia_config(protein_chains=[{"chain_ids": ["A"], "sequence": SEQUENCE}])
     with pytest.raises(ValueError, match="on_missing"):
@@ -279,7 +279,7 @@ def test_preparation_rejects_missing_msas(cofoldia_config):
 def test_preparation_rejects_unusable_templates(cofoldia_config, predict_inputs):
     from conftest import write_template
 
-    from cadd_fold.cofoldia import CofoldiaWorkflow
+    from cadd_structure.cofoldia import CofoldiaWorkflow
 
     unrelated = write_template(predict_inputs["root"] / "unrelated.cif", "GSHMKVLAAGIVGLPNVGKSTLFNALT" * 2)
     for path, message in ((unrelated, "identity"), (predict_inputs["root"] / "absent.cif", "not found")):
@@ -294,7 +294,7 @@ def test_msa_phase_reuses_cache_without_search(cofoldia_config, tmp_path, monkey
     from conftest import build_tool_pack
     from test_colabfold_search import install_fake_database
 
-    from cadd_fold.colabfold import ColabFoldSearchConfig, ColabFoldSearchWorkflow
+    from cadd_structure.colabfold import ColabFoldSearchConfig, ColabFoldSearchWorkflow
 
     monkeypatch.setenv("FAKE_COLABFOLD_LOG", str(tmp_path / "colabfold_calls.jsonl"))
     databases = tmp_path / "databases"
@@ -337,7 +337,7 @@ def test_msa_phase_reuses_cache_without_search(cofoldia_config, tmp_path, monkey
 
 
 def test_resumed_prediction_supersedes_stale_downstream_phases(cofoldia_config, monkeypatch):
-    from cadd_fold.cofoldia import CofoldiaWorkflow
+    from cadd_structure.cofoldia import CofoldiaWorkflow
 
     monkeypatch.setenv("FAKE_OF3_SKIP_QUERY", "q00002")  # phenol (chunk 0) produces no output
     config = cofoldia_config()
@@ -357,7 +357,7 @@ def test_resumed_prediction_supersedes_stale_downstream_phases(cofoldia_config, 
 
 
 def test_settings_are_validated_at_submission(cofoldia_config):
-    from cadd_fold.cofoldia import CofoldiaWorkflow
+    from cadd_structure.cofoldia import CofoldiaWorkflow
 
     with pytest.raises(ValueError, match="output_format must be sdf"):
         cofoldia_config(docking={"gnina": {"output_format": "pdbqt"}})
@@ -367,7 +367,7 @@ def test_settings_are_validated_at_submission(cofoldia_config):
 
 
 def test_phase_arrays_use_the_phase_compute_profile(cofoldia_config, monkeypatch):
-    from cadd_fold.cofoldia import workflow as module
+    from cadd_structure.cofoldia import workflow as module
 
     captured = {}
 
@@ -402,7 +402,7 @@ def test_phase_arrays_use_the_phase_compute_profile(cofoldia_config, monkeypatch
 
 def test_engine_compute_overrides_and_defaults(cofoldia_config, monkeypatch):
     """Per-engine prediction profiles, unique engines and the GNINA CPU default."""
-    from cadd_fold.cofoldia import workflow as module
+    from cadd_structure.cofoldia import workflow as module
 
     config = cofoldia_config()
     assert config.docking.compute.slurm_cpus_per_task == 8
@@ -472,7 +472,7 @@ def test_every_engine_is_enabled_by_default(cofoldia_config, ensemble_engines):
 
 
 def test_gpus_per_engine_sets_parallel_prediction_jobs(cofoldia_config, ensemble_engines, monkeypatch):
-    from cadd_fold.cofoldia import workflow as module
+    from cadd_structure.cofoldia import workflow as module
 
     class Stop(Exception):
         pass
@@ -522,8 +522,8 @@ def test_gpus_per_engine_sets_parallel_prediction_jobs(cofoldia_config, ensemble
 
 
 def test_prediction_views_follow_library_order_with_interleaved_groups(tmp_path):
-    from cadd_fold.cofoldia.prediction_results import prediction_outcomes
-    from cadd_fold.manifest import write_csv
+    from cadd_structure.cofoldia.prediction_results import prediction_outcomes
+    from cadd_structure.manifest import write_csv
 
     planned = []
     completed = []
@@ -555,7 +555,7 @@ def test_prediction_views_follow_library_order_with_interleaved_groups(tmp_path)
 def test_prediction_groups_keep_ligand_microstates_together(cofoldia_config, tmp_path):
     from conftest import write_ligands
 
-    from cadd_fold.cofoldia import CofoldiaWorkflow
+    from cadd_structure.cofoldia import CofoldiaWorkflow
 
     # Two protomers of "amine" share a ligand id, so they must share a prediction job.
     ligands = write_ligands(tmp_path / "protomers.sdf", {"amine": "CCN", "amine ": "CC[NH3+]", "phenol": "Oc1ccccc1"})
@@ -620,7 +620,7 @@ def test_cluster2_prefers_cofolded_member_of_mixed_cluster(cofoldia_config):
 
 
 def test_resume_after_alignment_content_changes(cofoldia_config):
-    from cadd_fold.cofoldia import CofoldiaWorkflow
+    from cadd_structure.cofoldia import CofoldiaWorkflow
 
     config = cofoldia_config()
     job, result = _run(config)
@@ -635,7 +635,7 @@ def test_resume_after_alignment_content_changes(cofoldia_config):
 
 
 def test_pose_input_fingerprint_tracks_coordinates_at_the_same_path(tmp_path):
-    from cadd_fold.cofoldia.workflow import _fingerprint, _pose_inputs
+    from cadd_structure.cofoldia.workflow import _fingerprint, _pose_inputs
 
     receptor = tmp_path / "receptor.pdb"
     receptor.write_text("old coordinates")
@@ -647,7 +647,7 @@ def test_pose_input_fingerprint_tracks_coordinates_at_the_same_path(tmp_path):
 
 
 def test_minimization_outcome_requires_persistent_outputs_and_explicit_rejection(tmp_path):
-    from cadd_fold.cofoldia.workflow import _minimization_outcome
+    from cadd_structure.cofoldia.workflow import _minimization_outcome
 
     results = tmp_path / "results"
     results.mkdir()
@@ -671,8 +671,8 @@ def test_minimization_outcome_requires_persistent_outputs_and_explicit_rejection
 def test_minimize_uses_an_exact_record_and_checks_histidine_numbering(cofoldia_config, tmp_path):
     from caddforge.core.molecule_files import iter_sdf_records
 
-    from cadd_fold.cofoldia import CofoldiaWorkflow
-    from cadd_fold.structures import StructureParseError, validate_histidine_numbering
+    from cadd_structure.cofoldia import CofoldiaWorkflow
+    from cadd_structure.structures import StructureParseError, validate_histidine_numbering
 
     config = cofoldia_config()
     workflow = CofoldiaWorkflow(config)
@@ -685,7 +685,7 @@ def test_minimize_uses_an_exact_record_and_checks_histidine_numbering(cofoldia_c
     selected = workflow._single_record({**row, "source_record_index": "2"}, "pose")
     assert list(iter_sdf_records(selected)) == [records[1]]
 
-    from cadd_fold.predict.config import ProteinChain
+    from cadd_structure.predict.config import ProteinChain
 
     receptor = tmp_path / "receptor.pdb"
     receptor.write_text("ATOM      1  CA  HIS A  31       0.000   0.000   0.000  1.00  0.00           C\nEND\n")
@@ -696,7 +696,7 @@ def test_minimize_uses_an_exact_record_and_checks_histidine_numbering(cofoldia_c
 def test_chunk_slots_are_reused_only_after_a_graph_finishes(cofoldia_config, monkeypatch, tmp_path):
     from caddforge.core.job import Job
 
-    from cadd_fold.cofoldia import CofoldiaWorkflow
+    from cadd_structure.cofoldia import CofoldiaWorkflow
 
     workflow = CofoldiaWorkflow(cofoldia_config())
     parents = {}
@@ -827,7 +827,7 @@ def _switches(config) -> dict[str, bool]:
 
 def _unset_phases(cofoldia_config) -> dict:
     """Every optional phase with a preset-governed switch, keeping required settings."""
-    from cadd_fold.cofoldia.presets import PHASE_FIELDS
+    from cadd_structure.cofoldia.presets import PHASE_FIELDS
 
     defaults = cofoldia_config()
     unset = {field: {"enabled": None} for field in PHASE_FIELDS}
@@ -840,7 +840,7 @@ def _unset_phases(cofoldia_config) -> dict:
 
 def test_presets_resolve_the_optional_phases(cofoldia_config):
     """Every preset decides the phase switches an author left unset."""
-    from cadd_fold.cofoldia.presets import PHASE_FIELDS, PRESET_NAMES
+    from cadd_structure.cofoldia.presets import PHASE_FIELDS, PRESET_NAMES
 
     unset = _unset_phases(cofoldia_config)
     expected = {
@@ -859,7 +859,7 @@ def test_presets_resolve_the_optional_phases(cofoldia_config):
 
 def test_preset_never_overrides_an_explicit_switch(cofoldia_config):
     """An author's enabled wins, and the resolved values are what gets persisted."""
-    from cadd_fold.cofoldia import CofoldiaConfig, presets
+    from cadd_structure.cofoldia import CofoldiaConfig, presets
 
     unset = _unset_phases(cofoldia_config)
     config = cofoldia_config(preset="prediction_only", **{**unset, "docking": {**unset["docking"], "enabled": True}})
@@ -883,12 +883,12 @@ def test_show_config_exposes_the_preset_and_unset_switches(monkeypatch):
     from caddforge.cli.main import app
     from typer.testing import CliRunner
 
-    from cadd_fold.cofoldia import CofoldiaConfig
-    from cadd_fold.cofoldia.presets import PHASE_FIELDS
+    from cadd_structure.cofoldia import CofoldiaConfig
+    from cadd_structure.cofoldia.presets import PHASE_FIELDS
 
     monkeypatch.setattr(plugins, "_iter_tool_entry_points", list)
-    monkeypatch.setenv("CADD_FORGE_DEV_PLUGINS", "cadd_fold.tool:CofoldiaTool")
-    shown = CliRunner().invoke(app, ["show-config", "fold", "cofoldia"])
+    monkeypatch.setenv("CADD_FORGE_DEV_PLUGINS", "cadd_structure.tool:CofoldiaTool")
+    shown = CliRunner().invoke(app, ["show-config", "structure", "cofoldia"])
     assert shown.exit_code == 0, shown.output
     payload = yaml.safe_load(shown.output)
     assert payload["preset"] == "standard"
@@ -920,7 +920,7 @@ def test_resume_recovers_transient_prediction_preparation(cofoldia_config, monke
     from caddforge.core.job_registry import get_job
     from caddforge.core.job_resume import plan_job_resume, resume_recorded_job
 
-    from cadd_fold.predict import PredictWorkflow
+    from cadd_structure.predict import PredictWorkflow
 
     config = cofoldia_config(
         preset="prediction_only", docking={"enabled": False}, minimization={"enabled": False},
@@ -957,7 +957,7 @@ def test_resume_recovers_transient_prediction_preparation(cofoldia_config, monke
 def test_docking_scene_errors_are_execution_failures(predict_inputs, tmp_path, monkeypatch):
     from caddforge.core.job import Job
 
-    from cadd_fold.cofoldia import collectors
+    from cadd_structure.cofoldia import collectors
 
     manifest = tmp_path / "gnina.csv"
     manifest.write_text("pose_rank,pose_file,receptor_file,source_record_index,scene_error\n1,,,1,scene failed\n")
@@ -985,7 +985,7 @@ def test_hypothesis_ports_keep_legacy_paths_and_expose_complexes(tmp_path):
     from caddforge.pipeline.spec import PipelineSpec
     from pydantic import BaseModel
 
-    from cadd_fold.tool import CofoldiaTool
+    from cadd_structure.tool import CofoldiaTool
 
     class ConsumerConfig(BaseModel):
         structures: list[Path]
@@ -995,9 +995,9 @@ def test_hypothesis_ports_keep_legacy_paths_and_expose_complexes(tmp_path):
         "receptor_file,complex_file,minimized_complex_file,pose_file,minimized_pose_file\n"
         "receptor.pdb,complex.cif,minimized.pdb,ligand.sdf,minimized.sdf\n"
     )
-    result = Result("fold-job", "cofoldia", JobStatus.COMPLETED,
+    result = Result("structure-job", "cofoldia", JobStatus.COMPLETED,
                     paths={"hypotheses": manifest, "microstates": manifest, "result_record": manifest})
-    spec = PipelineSpec.model_validate({"name": "cofold", "stages": [{"id": "fold", "tool": "fold/cofoldia"}]})
+    spec = PipelineSpec.model_validate({"name": "cofold", "stages": [{"id": "structure", "tool": "structure/cofoldia"}]})
     executor = PipelineExecutor(spec, pipeline_job=Job(id="pipeline", tool_name="pipeline", run_directory=tmp_path))
     artifacts = executor._artifacts_from_result(spec.stages[0], result, CofoldiaTool)
     for name, kind, path in (
@@ -1020,8 +1020,8 @@ def test_legacy_completed_phase_with_unprepared_children_stays_terminal(cofoldia
     from caddforge.core.lifecycle import persist_result
     from caddforge.core.result import Result
 
-    from cadd_fold.cofoldia import CofoldiaWorkflow, resume_inspect
-    from cadd_fold.cofoldia.collectors import collect_children
+    from cadd_structure.cofoldia import CofoldiaWorkflow, resume_inspect
+    from cadd_structure.cofoldia.collectors import collect_children
 
     config = cofoldia_config()
     workflow = CofoldiaWorkflow(config)

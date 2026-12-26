@@ -1,6 +1,6 @@
 {
   "modules": [
-    "cadd_fold"
+    "cadd_structure"
   ],
   "tests": [
     "tests"

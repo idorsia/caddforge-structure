@@ -5,12 +5,12 @@
 #   build.sh <work-dir> <output-archive> [--from-lock]
 #
 # Example:
-#   build.sh /path/to/local_scratch/cadd_fold_build \
-#     /path/to/envs/cadd-fold-boltz-community-2.15.2_$(date +%F).tar.gz --from-lock
+#   build.sh /path/to/local_scratch/cadd_structure_build \
+#     /path/to/envs/cadd-structure-boltz-community-2.15.2_$(date +%F).tar.gz --from-lock
 #
 # Model parameters and the CCD molecule library are not part of the pack; they
-# are provisioned with `caddforge run fold databases` (boltz2_weights,
-# boltz2_mols) and referenced from the fold/predict engine settings.
+# are provisioned with `caddforge run structure databases` (boltz2_weights,
+# boltz2_mols) and referenced from the structure/predict engine settings.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 ENV_NAME="env-boltz-community-2.15.2"

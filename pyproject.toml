@@ -3,13 +3,13 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "caddforge-fold"
+name = "caddforge-structure"
 version = "0.1.0"
 description = "Protein-ligand cofolding workflows (Cofoldia) for the CADDForge toolbox."
 readme = "README.md"
 requires-python = ">=3.10"
 # Cofolding engines are not Python dependencies: each runs from its own
-# verified conda-pack environment (see src/cadd_fold/engines).
+# verified conda-pack environment (see src/cadd_structure/engines).
 # Core provides reviewed environment-pack acquisition, and MD 0.16.0
 # provides the ligand-parameter reuse API used by Cofoldia.
 dependencies = [
@@ -32,13 +32,13 @@ license = { text = "MIT" }
 test = ["pytest>=7.0"]
 
 [project.entry-points."caddforge.tools"]
-fold-cofoldia = "cadd_fold.tool:CofoldiaTool"
-fold-colabfold-search = "cadd_fold.tool:ColabFoldSearchTool"
-fold-databases = "cadd_fold.tool:DatabasesTool"
-fold-predict = "cadd_fold.tool:PredictTool"
+structure-cofoldia = "cadd_structure.tool:CofoldiaTool"
+structure-colabfold-search = "cadd_structure.tool:ColabFoldSearchTool"
+structure-databases = "cadd_structure.tool:DatabasesTool"
+structure-predict = "cadd_structure.tool:PredictTool"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/cadd_fold"]
+packages = ["src/cadd_structure"]
 
 [tool.pytest.ini_options]
 markers = [
