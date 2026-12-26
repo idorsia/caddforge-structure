@@ -333,7 +333,10 @@ class OpenFold3Engine(BaseEngine):
         if self.template_directory is None:
             return {"status": "no_templates"}
         preprocessing = self.template_directory.parent.parent / TEMPLATE_PREPROCESSING_DIRECTORY
-        staged = sorted({record["staged"].rsplit(".", 1)[0] for record in self.staged_templates})
+        chains: dict[str, set[str]] = {}
+        for record in self.staged_templates:
+            chains.setdefault(Path(record["staged"]).stem, set()).add(record["query_chain_id"])
+        staged = sorted(chains)
         logs = preprocessing / "template_logs"
         text = ""
         if logs.is_dir():
@@ -342,10 +345,16 @@ class OpenFold3Engine(BaseEngine):
                     if "Failed to process CIF file" in line or "does not pass" in line or "is missing" in line]
         entry_ids = _template_cache_entry_ids(preprocessing / "template_cache")
         if entry_ids is not None:
-            selected = [stem for stem in staged if any(entry.startswith(f"{stem}_") for entry in entry_ids)]
+            entries = set(entry_ids)
+            selected = [stem for stem in staged if all(f"{stem}_{chain}" in entries for chain in chains[stem])]
             evidence = "template_cache"
         elif text:
-            selected = [stem for stem in staged if f"from {stem} " in text]
+            selections = {
+                (tokens[4], tokens[2])
+                for line in text.splitlines()
+                if len(tokens := line.split()) >= 5 and tokens[:2] == ["Selected", "chain"] and tokens[3] == "from"
+            }
+            selected = [stem for stem in staged if all((stem, chain) in selections for chain in chains[stem])]
             evidence = "logs"
         else:
             return {"status": "unverified", "reason": f"no template cache or logs in {preprocessing}"}

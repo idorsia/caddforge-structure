@@ -326,10 +326,13 @@ def test_openfold3_template_usage_reads_preprocessor_cache(tmp_path):
     engine = OpenFold3Engine(OpenFold3Settings(enabled=False), {}, {})
     engine.template_directory = tmp_path / "out" / "engine" / "openfold3" / "inputs" / "templates"
     engine.template_directory.mkdir(parents=True)
-    engine.staged_templates.append({"variant": "aligned", "staged": "abc123def4567890.cif"})
-    engine.staged_templates.append({"variant": "aligned", "staged": "fedcba0987654321.cif"})
+    engine.staged_templates.append({"variant": "aligned", "query_chain_id": "A", "staged": "abc123def4567890.cif"})
+    engine.staged_templates.append({"variant": "aligned", "query_chain_id": "A", "staged": "fedcba0987654321.cif"})
     cache = tmp_path / "out" / "engine" / "openfold3" / "template_preprocessing" / "template_cache"
     cache.mkdir(parents=True)
+    for suffix in ("B", "", "A_extra"):
+        np.savez(cache / "seq-one.npz", **{f"abc123def4567890_{suffix}": np.zeros(1)})
+        assert engine.template_usage()["selected"] == []
     np.savez(cache / "seq-one.npz", abc123def4567890_A=np.zeros(1))
     usage = engine.template_usage()
     assert usage["status"] == "incomplete" and usage["not_selected"] == ["fedcba0987654321"]
