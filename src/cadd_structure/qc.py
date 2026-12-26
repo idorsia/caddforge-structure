@@ -6,7 +6,8 @@ Classes:
   excluded from downstream use.
 - ``repairable``: identity is intact, but geometry checks fail (for example
   internal or protein-ligand clashes). Suitable for minimization.
-- ``plausible``: all executed checks pass.
+- ``identity_only``: identity passed and geometry checks were disabled.
+- ``plausible``: identity and geometry checks passed.
 
 PoseBusters runs after bond orders are restored from the authoritative template.
 """
@@ -20,7 +21,7 @@ from typing import Any, Literal
 
 logger = logging.getLogger(__name__)
 
-QCClass = Literal["fatal", "repairable", "plausible", "not_assessed"]
+QCClass = Literal["fatal", "repairable", "plausible", "identity_only", "not_assessed"]
 # PoseBusters columns describing whether the inputs could be read at all; a
 # failure there is an infrastructure problem, not a geometry finding.
 _LOADING_CHECKS = {"mol_pred_loaded", "mol_cond_loaded", "mol_true_loaded"}
@@ -57,7 +58,7 @@ def classify(
     if fatal:
         return QCOutcome("fatal", flags=list(fatal))
     if not run_posebusters:
-        return QCOutcome("plausible", flags=["posebusters_not_run"], checks={"posebusters": "not_run"},
+        return QCOutcome("identity_only", flags=["posebusters_not_run"], checks={"posebusters": "not_run"},
                          geometry_qc="disabled")
     if pose_path is None or receptor_path is None:
         raise ValueError("PoseBusters requires a pose and its receptor")

@@ -207,6 +207,15 @@ def predicted_connectivity(elements: list[int], coordinates: np.ndarray) -> list
     )
 
 
+def _same_ionization(query: Any, target: Any, match: tuple[int, ...]) -> bool:
+    """Substructure matching alone can accept a neutral query at a charged site."""
+    for atom, index in zip(query.GetAtoms(), match):
+        other = target.GetAtomWithIdx(index)
+        if (atom.GetFormalCharge(), atom.GetTotalNumHs()) != (other.GetFormalCharge(), other.GetTotalNumHs()):
+            return False
+    return True
+
+
 def _native_matches(reference: Any, native: Any, coordinate_indices: list[int]) -> set[tuple[int, ...]]:
     """Use the native chemistry as correspondence evidence, never as output chemistry."""
     from rdkit import Chem
@@ -215,6 +224,7 @@ def _native_matches(reference: Any, native: Any, coordinate_indices: list[int]) 
         tuple(coordinate_indices[index] for index in match)
         for form in (reference, *Chem.ResonanceMolSupplier(reference))
         for match in native.GetSubstructMatches(form, uniquify=False, maxMatches=MAX_SYMMETRY_MATCHES)
+        if _same_ionization(form, native, match)
     }
 
 
@@ -227,6 +237,7 @@ def _chemical_symmetries(reference: Any) -> set[tuple[int, ...]]:
         for form in (reference, *Chem.ResonanceMolSupplier(reference))
         for match in form.GetSubstructMatches(reference, uniquify=False, useChirality=True,
                                                maxMatches=MAX_SYMMETRY_MATCHES)
+        if _same_ionization(reference, form, match)
     }
 
 

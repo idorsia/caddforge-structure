@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import csv
+from collections import Counter
 from pathlib import Path
 from typing import Any
 
@@ -24,7 +25,7 @@ def prediction_outcomes(
     chunk_of = {member: chunk["index"] for chunk in chunks for member in chunk["microstates"]}
     view_order: dict[int, dict[tuple[str, str], None]] = {chunk["index"]: {} for chunk in chunks}
     views: dict[int, dict[tuple[str, str], str]] = {chunk["index"]: {} for chunk in chunks}
-    manifests: list[tuple[str, str, Path]] = []
+    manifests: list[tuple[str, str, Path, list[dict[str, str]], set[str]]] = []
     for engine, record in records.items():
         entry = state["phases"][prediction_phase_name(engine)]
         results = {child["key"]: child for child in record["children"]}
@@ -33,12 +34,22 @@ def prediction_outcomes(
         for item in planned:
             child = results.get(item["key"], {})
             paths = child.get("paths", {})
-            executed = _executed_microstates(paths.get("microstates"), allow_partial_ensemble)
-            reason = item.get("error") or child.get("error") or "prediction job produced no result"
+            summary = _executed_microstates(paths.get("microstates"), allow_partial_ensemble)
+            usable = paths.get("usable_pose_manifest")
+            rows = _rows(Path(usable)) if usable and Path(usable).is_file() else []
+            counts = Counter(row["microstate_id"] for row in rows)
+            verified = set()
             for member in _job_microstates(item, chunks):
-                owners[member] = (item["key"], executed.get(member, False), reason)
-            if usable := paths.get("usable_pose_manifest"):
-                manifests.append((engine, item["key"], Path(usable)))
+                reason = item.get("error") or child.get("error") or "prediction job produced no result"
+                complete, expected = summary.get(member, (False, -1))
+                if expected != counts[member]:
+                    reason = "usable pose manifest disagrees with prediction summary"
+                    complete = False
+                elif complete:
+                    verified.add(member)
+                owners[member] = (item["key"], complete, reason)
+            if rows:
+                manifests.append((engine, item["key"], Path(usable), rows, verified))
         for chunk in chunks:
             order = view_order[chunk["index"]]
             # A chunk encounters prediction jobs in its ligand library order.
@@ -55,13 +66,12 @@ def prediction_outcomes(
     eligible = chunk_of if allow_partial_ensemble else {
         member: chunk for member, chunk in chunk_of.items() if member not in failures
     }
-    for engine, key, manifest in manifests:
-        if not manifest.is_file():
-            continue
+    for engine, key, manifest, rows, verified in manifests:
         grouped: dict[int, list[dict[str, str]]] = {}
-        rows = _rows(manifest)
         source = (engine, key)
         for row in rows:
+            if row["microstate_id"] not in verified:
+                continue
             chunk = eligible.get(row.get("microstate_id", ""))
             if chunk is not None and source in view_order[chunk]:
                 grouped.setdefault(chunk, []).append(row)
@@ -107,9 +117,9 @@ def _chunk_view(
         temporary.replace(view)
     return view
 
-def _executed_microstates(microstates_csv: str | None, allow_partial_ensemble: bool) -> dict[str, bool]:
+def _executed_microstates(microstates_csv: str | None, allow_partial_ensemble: bool) -> dict[str, tuple[bool, int]]:
     """Execution completeness per microstate from one prediction job's microstates.csv."""
-    executed: dict[str, bool] = {}
+    executed: dict[str, tuple[bool, int]] = {}
     if not microstates_csv or not Path(microstates_csv).is_file():
         return executed
     with Path(microstates_csv).open(newline="", encoding="utf-8") as handle:
@@ -117,5 +127,7 @@ def _executed_microstates(microstates_csv: str | None, allow_partial_ensemble: b
             ok = row["execution_complete"] in {"1", "True", "true"} or (
                 allow_partial_ensemble and int(row["produced_members"] or 0) > 0
             )
-            executed[row["microstate_id"]] = executed.get(row["microstate_id"], True) and ok
+            member = row["microstate_id"]
+            previous, count = executed.get(member, (True, 0))
+            executed[member] = previous and ok, count + int(row["usable_poses"])
     return executed

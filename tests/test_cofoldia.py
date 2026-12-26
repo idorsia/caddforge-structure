@@ -530,8 +530,8 @@ def test_prediction_views_follow_library_order_with_interleaved_groups(tmp_path)
     for key, members in [("first", ["a", "c"]), ("second", ["b", "d"])]:
         summary = tmp_path / f"{key}-microstates.csv"
         poses = tmp_path / f"{key}-poses.csv"
-        write_csv(summary, ("microstate_id", "execution_complete"), [
-            {"microstate_id": member, "execution_complete": True} for member in members
+        write_csv(summary, ("microstate_id", "execution_complete", "usable_poses"), [
+            {"microstate_id": member, "execution_complete": True, "usable_poses": 1} for member in members
         ])
         write_csv(poses, ("microstate_id", "pose_id"), [
             {"microstate_id": member, "pose_id": member} for member in members
@@ -1054,3 +1054,23 @@ def test_legacy_completed_phase_with_unprepared_children_stays_terminal(cofoldia
     reused = workflow._phase(name, [], collect_children, config.prediction.compute)
     assert reused.id == phase.id
     assert not (directory / "phase_specs.json").exists()
+
+
+@pytest.mark.parametrize("expected", [0, 1])
+def test_strict_ensemble_requires_reported_usable_rows(tmp_path, expected):
+    from cadd_structure.cofoldia.prediction_results import prediction_outcomes
+
+    phases, records = {}, {}
+    for engine, count in (("openfold3", 1), ("boltz", expected)):
+        summary = tmp_path / f"{engine}.csv"
+        summary.write_text(f"microstate_id,execution_complete,usable_poses\na,True,{count}\n")
+        poses = tmp_path / f"poses-{engine}.csv"
+        if engine == "openfold3":
+            poses.write_text("microstate_id,pose_id\na,p1\n")
+        phases[f"predict-{engine}"] = {"children": [{"key": "x", "metadata": {"microstates": ["a"]}}]}
+        records[engine] = {"children": [{"key": "x", "paths": {"microstates": summary, "usable_pose_manifest": poses}}]}
+    failures = {}
+    state = {"chunks": [{"index": 0, "microstates": ["a"]}], "phases": phases}
+    views = prediction_outcomes(tmp_path, state, records, failures, allow_partial_ensemble=False)
+    assert ("a" in failures) == bool(expected)
+    assert len(views[0]["usable_manifests"]) == 1 - expected

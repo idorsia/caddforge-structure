@@ -773,7 +773,7 @@ class PredictWorkflow(Workflow):
         failed = sorted(mid for mid, ok in accepted.items() if not ok)
         coverage = len(covered) / len(requests) if requests else 0.0
         counts = {name: sum(1 for row in rows if row["qc_class"] == name)
-                  for name in ("fatal", "repairable", "plausible", "not_assessed")}
+                  for name in ("fatal", "repairable", "plausible", "identity_only", "not_assessed")}
         metrics: dict[str, float | int | str] = {
             "microstates_total": len(requests),
             "microstates_executed": len(covered),
@@ -787,6 +787,7 @@ class PredictWorkflow(Workflow):
             "poses_fatal": counts["fatal"],
             "poses_repairable": counts["repairable"],
             "poses_plausible": counts["plausible"],
+            "poses_identity_only": counts["identity_only"],
             "poses_not_assessed": counts["not_assessed"],
         }
         extra: dict[str, Any] = {

@@ -126,7 +126,7 @@ MinimizeSettings = _tool_settings(
 
 
 def _default_cluster_settings() -> BaseModel:
-    return ClusterSettings(representative={"prefer": [{"column": "qc_class", "values": ["plausible", "repairable"]}]})
+    return ClusterSettings(representative={"prefer": [{"column": "qc_class", "values": ["plausible", "repairable", "identity_only"]}]})
 
 
 def _default_post_minimization_settings() -> BaseModel:
@@ -136,7 +136,7 @@ def _default_post_minimization_settings() -> BaseModel:
             "prefer": [
                 {"column": "minimization_status", "values": ["minimized"]},
                 {"column": "source", "values": ["cofold", "gnina"]},
-                {"column": "qc_class", "values": ["plausible", "repairable"]},
+                {"column": "qc_class", "values": ["plausible", "repairable", "identity_only"]},
             ]
         }
     )

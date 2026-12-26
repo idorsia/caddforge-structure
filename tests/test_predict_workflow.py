@@ -108,7 +108,9 @@ def test_predicts_maps_and_classifies(monkeypatch, predict_config):
     assert all("stereochemistry_contradiction" in r["qc_flags"] for r in rows if r["microstate_id"] == "alanine_like")
     # Scattered atoms break the heavy-atom graph.
     assert by_ligand["phenol"] == {"fatal"}
-    assert by_ligand["acetamide_ammonium"] == {"plausible"}
+    assert by_ligand["acetamide_ammonium"] == {"identity_only"}
+    assert result.metrics["poses_plausible"] == 0
+    assert result.metrics["poses_identity_only"] > 0
     usable = _rows(result.paths["usable_pose_manifest"])
     assert {row["microstate_id"] for row in usable} == {"acetamide_ammonium"}
     assert result.metrics["microstates_without_valid_pose"] == 2

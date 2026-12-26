@@ -240,7 +240,7 @@ def collect_docking(
         "representatives": len(records) + len(preparation),
         "representatives_failed": failed,
         "docked_poses": len(rows),
-        "docked_poses_usable": sum(1 for row in rows if row["qc_class"] in {"plausible", "repairable"}),
+        "docked_poses_usable": sum(1 for row in rows if row["qc_class"] in {"plausible", "repairable", "identity_only"}),
     }
     if failed:
         metrics["error"] = f"Docking execution failed for {failed} of {metrics['representatives']} representatives"

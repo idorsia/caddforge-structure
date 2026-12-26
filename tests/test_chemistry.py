@@ -120,6 +120,9 @@ def test_nonequivalent_oxygens_need_native_atom_correspondence(tmp_path):
     native = map_prediction(
         microstate, *swapped, native_molecule=Chem.RenumberAtoms(Chem.MolFromSmiles("CC(=O)O"), order),
     )
+    for smiles in ("CC(=O)[O-]", "CC([O-])=O"):
+        wrong = map_prediction(microstate, *swapped, native_molecule=Chem.MolFromSmiles(smiles))
+        assert wrong.fatal == ["ambiguous_atom_correspondence"]
     for outcome in (named, native):
         assert not outcome.fatal
         assert outcome.atom_map[2] == 3

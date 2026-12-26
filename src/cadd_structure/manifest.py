@@ -136,7 +136,7 @@ def is_usable(row: dict[str, Any], *, allow_partial_ensemble: bool) -> bool:
     """Assessed, non-fatal pose of a complete (or explicitly accepted) ensemble."""
     return (
         not row.get("execution_error")
-        and row["qc_class"] in {"repairable", "plausible"}
+        and row["qc_class"] in {"repairable", "plausible", "identity_only"}
         and (bool(row["ensemble_complete"]) or allow_partial_ensemble)
     )
 
@@ -162,7 +162,8 @@ def write_pose_manifests(
             "qc_class": {
                 "fatal": "scientific identity rejection",
                 "repairable": "identity intact, geometry checks fail",
-                "plausible": "all executed checks pass",
+                "plausible": "identity and geometry checks pass",
+                "identity_only": "identity passed, geometry checks disabled",
                 "not_assessed": "execution error; see execution_error",
             },
             "manifests": {

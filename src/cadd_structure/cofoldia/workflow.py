@@ -887,7 +887,7 @@ class CofoldiaWorkflow(Workflow):
                 stage = "cluster2"
             elif self.config.docking.enabled and index in docking:
                 source = docking[index]
-                rows = [row for row in _rows(Path(source)) if row.get("qc_class") in {"plausible", "repairable"}]
+                rows = [row for row in _rows(Path(source)) if row.get("qc_class") in {"plausible", "repairable", "identity_only"}]
                 stage = "docking"
             elif self.config.clustering_pre_docking.enabled and index in cluster1:
                 source = cluster1[index].get("representatives_manifest")
