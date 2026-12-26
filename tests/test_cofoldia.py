@@ -954,13 +954,15 @@ def test_resume_recovers_transient_prediction_preparation(cofoldia_config, monke
     assert len(prediction["children"]) == 1
 
 
-def test_docking_scene_errors_are_execution_failures(predict_inputs, tmp_path, monkeypatch):
+@pytest.mark.parametrize("ranks", [("1",), ("1", "01"), ("",), ("0",), ("-1",)])
+def test_docking_scene_errors_are_execution_failures(predict_inputs, tmp_path, monkeypatch, ranks):
     from caddforge.core.job import Job
 
     from cadd_structure.cofoldia import collectors
 
     manifest = tmp_path / "gnina.csv"
-    manifest.write_text("pose_rank,pose_file,receptor_file,source_record_index,scene_error\n1,,,1,scene failed\n")
+    manifest.write_text("pose_rank,pose_file,receptor_file,source_record_index,scene_error\n" +
+                        "".join(f"{rank},,,1,scene failed\n" for rank in ranks))
     child = Job(
         id="gnina", tool_name="gnina", run_directory=tmp_path / "child",
         metadata={"cofoldia": {"chunk_ligands_path": str(predict_inputs["ligands"]), "microstate_id": "phenol"}},
@@ -973,11 +975,15 @@ def test_docking_scene_errors_are_execution_failures(predict_inputs, tmp_path, m
     assert result.status == JobStatus.FAILED
     assert result.metrics["representatives_failed"] == 1
     rows = _rows(result.paths["docking_pose_manifest"])
+    if ranks != ("1",):
+        assert not rows
+        assert result.metrics["docked_poses_usable"] == 0
+        return
     assert rows[0]["qc_class"] == "not_assessed"
     assert "scene failed" in rows[0]["execution_error"]
 
 
-def test_hypothesis_ports_keep_legacy_paths_and_expose_complexes(tmp_path):
+def test_hypothesis_ports_distinguish_receptor_and_complex(tmp_path):
     from caddforge.core.artifacts import ArtifactKind
     from caddforge.core.job import Job
     from caddforge.core.result import Result
@@ -1001,10 +1007,10 @@ def test_hypothesis_ports_keep_legacy_paths_and_expose_complexes(tmp_path):
     executor = PipelineExecutor(spec, pipeline_job=Job(id="pipeline", tool_name="pipeline", run_directory=tmp_path))
     artifacts = executor._artifacts_from_result(spec.stages[0], result, CofoldiaTool)
     for name, kind, path in (
-        ("complexes", ArtifactKind.PROTEIN_STRUCTURE, "receptor.pdb"),
+        ("complexes", ArtifactKind.COMPLEX_STRUCTURE, "complex.cif"),
         ("proteins", ArtifactKind.PROTEIN_STRUCTURE, "receptor.pdb"),
         ("complex_structures", ArtifactKind.COMPLEX_STRUCTURE, "complex.cif"),
-        ("minimized_complexes", ArtifactKind.PROTEIN_STRUCTURE, "minimized.pdb"),
+        ("minimized_complexes", ArtifactKind.COMPLEX_STRUCTURE, "minimized.pdb"),
         ("minimized_complex_structures", ArtifactKind.COMPLEX_STRUCTURE, "minimized.pdb"),
     ):
         artifact = artifacts[name]

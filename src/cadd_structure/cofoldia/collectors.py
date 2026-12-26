@@ -143,17 +143,20 @@ def collect_docking(
                 produced = list(csv.DictReader(handle))
             if not produced:
                 raise ValueError("GNINA produced no pose records")
+            ranks = set()
+            for source in produced:
+                rank = source.get("pose_rank") or ""
+                if not rank.isascii() or not rank.isdecimal() or int(rank) <= 0 or int(rank) in ranks:
+                    raise ValueError(f"GNINA pose ranks must be positive and unique, got {rank!r}")
+                ranks.add(int(rank))
         except (OSError, ValueError, KeyError) as error:
             record["collection_error"] = f"{type(error).__name__}: {error}"
             continue
         pose_errors = []
         source_records: dict[Path, list[str]] = {}
-        for ordinal, source in enumerate(produced, start=1):
-            source_rank = source.get("pose_rank") or "1"
-            numerical_rank = int(source_rank) if source_rank.isascii() and source_rank.isdecimal() else 0
-            pose_id = f"{base['parent_id']}__gnina_p{numerical_rank:02d}" if numerical_rank > 0 else (
-                f"{base['parent_id']}__gnina_invalid_{ordinal:02d}"
-            )
+        for source in produced:
+            source_rank = source["pose_rank"]
+            pose_id = f"{base['parent_id']}__gnina_p{int(source_rank):02d}"
             directory = physical / "poses" / pose_id
             row = {**base, "pose_id": pose_id, "sample": source_rank, "pose_rank": source_rank,
                    "minimizedAffinity": source.get("minimizedAffinity", ""), "CNNscore": source.get("CNNscore", ""),
@@ -161,8 +164,6 @@ def collect_docking(
             try:
                 if source.get("scene_error"):
                     raise ValueError(source["scene_error"])
-                if numerical_rank <= 0:
-                    raise ValueError(f"Invalid GNINA pose rank: {source_rank}")
                 directory.mkdir(parents=True, exist_ok=True)
                 pose_path = _resolve(manifest, source["pose_file"])
                 receptor_path = _resolve(manifest, source["receptor_file"])
