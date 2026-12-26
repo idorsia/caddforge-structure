@@ -505,9 +505,6 @@ class PredictWorkflow(Workflow):
         run_dir: Path,
     ) -> _EngineRun:
         engine_id = settings.engine  # type: ignore[attr-defined]
-        report_stage(f"{engine_id}_assets", summary="Staging and verifying model parameters")
-        assets, digests = self._stage_assets(settings, record, cache_root)
-        engine = create_engine(settings, assets, digests)
         engine_root = output / "engine" / engine_id
         engine_work = work / "engine" / engine_id
         native_out = engine_root / "outputs" if self.config.keep_engine_outputs else engine_work / "outputs"
@@ -523,6 +520,10 @@ class PredictWorkflow(Workflow):
         with packed_environment(
             Path(settings.pack_path), cache_root, expected_sha256=record["env_pack_sha256"]
         ) as environment:
+            # Core creates and verifies the private cache before asset staging.
+            report_stage(f"{engine_id}_assets", summary="Staging and verifying model parameters")
+            assets, digests = self._stage_assets(settings, record, cache_root)
+            engine = create_engine(settings, assets, digests)
             engine.prepare(engine_work, cache_root)
             env = self._engine_environment(environment, engine.environment_variables(engine_work), context)
             version = self._engine_version(engine, environment, env, engine_work)

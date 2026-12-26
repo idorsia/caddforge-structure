@@ -84,9 +84,16 @@ def test_cli_run_writes_canonical_result(monkeypatch, predict_config, tmp_path):
 def test_predicts_maps_and_classifies(monkeypatch, predict_config):
     monkeypatch.setenv("FAKE_OF3_SCRAMBLE_QUERY", "q00002")
     monkeypatch.setenv("FAKE_OF3_MIRROR_QUERY", "q00001")
+    import os
+
     config = predict_config()
-    _, result = _run(config)
+    previous = os.umask(0o002)
+    try:
+        _, result = _run(config)
+    finally:
+        os.umask(previous)
     assert result.status == JobStatus.COMPLETED, result.metrics
+    assert config.engine_env_cache_dir.stat().st_mode & 0o022 == 0
     root = result.paths["predictions_dir"]
     assert root == config.run_directory / "results" / "predict"
     assert not list(config.run_directory.glob("cadd_fold_predict_*"))
