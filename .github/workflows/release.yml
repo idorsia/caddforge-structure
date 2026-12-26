@@ -61,13 +61,7 @@ jobs:
       - name: Install built wheel and test dependencies
         shell: bash
         run: |-
-          # Temporary integration pins until the prerequisite wheels publish.
-          prerequisites=()
-          if [[ "$GITHUB_REF" != refs/tags/* ]]; then
-            prerequisites+=("caddforge-core @ git+https://github.com/idorsia/caddforge-core.git@0999526cf33fec588cc6d10b7d1e96b17302afd0")
-            prerequisites+=("caddforge-md @ git+https://github.com/idorsia/caddforge-md.git@69d462dd1fe4b300fe793a12d70edd9ba72f65fd")
-          fi
-          python -m pip --isolated install --index-url https://pypi.org/simple dist/*.whl "${prerequisites[@]}"
+          python -m pip --isolated install --index-url https://pypi.org/simple dist/*.whl
           python -m pip --isolated install --index-url https://pypi.org/simple pytest packaging 'tomli; python_version < "3.11"'
       - name: Test installed wheel outside the checkout
         env:

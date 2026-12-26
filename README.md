@@ -2,7 +2,8 @@
 
 Protein–ligand cofolding (Cofoldia) for the CADDForge toolbox.
 
-Version **0.1.0** is the first release candidate. Tools:
+Install the standalone plugin with `python -m pip install caddforge-structure==0.1.0`.
+The following tools require separate engine environments and data.
 
 - `structure/databases`: download, verify, install and activate the ColabFold MMseqs2
   databases (`uniref30_2601`, `colabfold_envdb_2023` by default) and model

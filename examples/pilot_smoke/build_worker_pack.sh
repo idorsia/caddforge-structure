@@ -34,7 +34,7 @@ micromamba create -y -p "$prefix" -c conda-forge --override-channels python=3.10
   "ambertools=24.8" "parmed=4.3.1"
 micromamba run -p "$prefix" python -m pip install \
   "$wheels"/caddforge_core-*.whl "$wheels"/caddforge_md-*.whl "$wheels"/caddforge_structure-*.whl \
-  "caddforge-docking==0.8.0" "gemmi==0.7.5" "posebusters==0.6.5" "rdkit==2024.9.6" "numpy>=1.26" "pyyaml>=6.0" \
+  "caddforge-docking==0.9.0" "gemmi==0.7.5" "posebusters==0.6.5" "rdkit==2024.9.6" "numpy>=1.26" "pyyaml>=6.0" \
   "openmm>=8.2,<9" "scipy>=1.11"
 micromamba run -p "$prefix" python -m pip check
 micromamba run -p "$prefix" python -c \
