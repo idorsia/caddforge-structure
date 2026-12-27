@@ -25,6 +25,7 @@ STANDARD = {
     "hydrogen-network",
     "import-pose",
     "inspect",
+    "ligandmpnn",
     "microstates",
     "model",
     "prepare",

@@ -13,6 +13,7 @@ from caddforge.gui import GuiResultActionSpec as Action
 from caddforge.gui import GuiResultView as View
 
 from ..gui_catalog import FOLDING, PREPARATION, catalog_groups, folding_tools
+from ..ligandmpnn import gui as ligandmpnn
 from . import gui_actions as actions
 from .config import EXPERIMENTAL_INPUTS, MAX_CANDIDATES, PREDICTION_INPUTS, RBFE_READERS
 
@@ -218,6 +219,7 @@ def tools():
         ),
     )
     prepared_actions = (
+        Action("ligandmpnn", "Use in LigandMPNN", "structure/ligandmpnn", actions.validate_draft),
         *reusable_actions,
         Action("validate", "Verify package", "structure/validate", actions.validate_draft),
     )
@@ -802,6 +804,7 @@ def tools():
                 Action("inspect", "Inspect prediction", "structure/inspect", actions.inspect_draft)
             ],
         ),
+        ligandmpnn.descriptor(),
     )
 
 
@@ -811,6 +814,7 @@ def _router():
     from fastapi import APIRouter, HTTPException, Query, Request
 
     router = APIRouter()
+    ligandmpnn.register(router)
 
     @router.get("/downloads")
     def downloads(

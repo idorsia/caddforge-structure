@@ -7,15 +7,15 @@ in a portable package. Docking, MD and FEP get separately verified derivatives.
 
 In the Workbench, open **Tools** and choose a category.
 
-- **Folding & co-folding** includes Database Downloads, ColabFold Search
-  and Import Predicted Pose.
+- **Folding & co-folding** includes Database Downloads, ColabFold Search,
+  Import Predicted Pose and [LigandMPNN](preparation/docs/ligandmpnn.md).
   The optional cofolding dependencies enable Predict Complexes and Cofoldia.
 - **Structure preparation** contains PDB Search, PDB Download, Inspect Structure,
   Prepare Structure, Validate Structure and Align Structures. Open **More tools**
   for ProMod3, water analysis, receptor microstates and other specialist tasks.
 
 Search includes the tools under **More tools**. The [workflow guide](preparation/README.md)
-lists the corresponding CLI commands.
+lists the corresponding CLI commands. For example, LigandMPNN uses `structure/ligandmpnn`.
 
 ## Install
 
