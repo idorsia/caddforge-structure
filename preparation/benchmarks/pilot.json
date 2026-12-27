@@ -1,0 +1,248 @@
+[
+  {
+    "pdb": "1crn",
+    "case": "small disulfide protein",
+    "revision": "2024-10-30",
+    "sha256": "16602cc74cd75747fd48dca2c5f8a674e009bdb50ad521913469769c2bea3c86",
+    "sites": 327,
+    "waters": 0,
+    "links": 3
+  },
+  {
+    "pdb": "3ptb",
+    "case": "serine protease, calcium and ligand",
+    "revision": "2024-11-20",
+    "sha256": "86281a7d2c37f82793a01d110f63448129f74e02cec3b04dd38344715c746b29",
+    "sites": 1701,
+    "waters": 62,
+    "links": 12
+  },
+  {
+    "pdb": "1rob",
+    "case": "nucleotide complex, alternate side chain and water network",
+    "revision": "2024-10-23",
+    "sha256": "05c28671c2bb0440266202ef62b231277a99b0662aec043043b72c1955ec4795",
+    "sites": 1077,
+    "waters": 101,
+    "links": 4
+  },
+  {
+    "pdb": "1izr",
+    "case": "mutant structure with internal water",
+    "revision": "2024-11-13",
+    "sha256": "4d9a77edd63640ac0670f9e4f15a30d7c4ba25656dfdc1e60e69c7ff907282a1",
+    "sites": 1138,
+    "waters": 193,
+    "links": 4
+  },
+  {
+    "pdb": "1lzb",
+    "case": "glycan complex with linked components",
+    "revision": "2024-10-30",
+    "sha256": "b54279c9bfed1698ceff7a143ba2027e76bb99d80b14f7e53c1a3345619d87a2",
+    "sites": 1141,
+    "waters": 97,
+    "links": 6
+  },
+  {
+    "pdb": "1iep",
+    "case": "kinase complex",
+    "revision": "2023-08-09",
+    "sha256": "b8e47f449cf3818f8ac3676a35ae87528dd22113206be33f21163eda07418331",
+    "sites": 4710,
+    "waters": 172,
+    "links": 0
+  },
+  {
+    "pdb": "2rh1",
+    "case": "engineered membrane GPCR",
+    "revision": "2024-10-30",
+    "sha256": "271e8eafbccfea86ddf0de2f7952b0c441f36f487a8183201e073358d4e0747c",
+    "sites": 3804,
+    "waters": 48,
+    "links": 5
+  },
+  {
+    "pdb": "1psn",
+    "case": "aspartyl protease",
+    "revision": "2024-10-09",
+    "sha256": "aa46d86ad49eb08bd45d73a08add328658146c7c29928951d4821662aed4d356",
+    "sites": 2574,
+    "waters": 136,
+    "links": 3
+  },
+  {
+    "pdb": "4hhb",
+    "case": "heme cofactor and metal",
+    "revision": "2026-08-12",
+    "sha256": "6f41c480c041388976352af8212da8c6fb6fad0c406fa2b84db12118892eb19b",
+    "sites": 4779,
+    "waters": 221,
+    "links": 4
+  },
+  {
+    "pdb": "2dn2",
+    "case": "matched higher-resolution deoxyhemoglobin control",
+    "revision": "2026-08-12",
+    "sha256": "6c7de259a6bd45f608998207cbe34cae9020478a9fcde39c4fffd55f9652e866",
+    "sites": 4777,
+    "waters": 221,
+    "links": 4
+  },
+  {
+    "pdb": "1vfb",
+    "case": "protein–protein interface",
+    "revision": "2024-11-20",
+    "sha256": "819955cb3a84c146351f5a602eed63aceb695a24f54ea73cadfa6cfdacc51331",
+    "sites": 3456,
+    "waters": 48,
+    "links": 6
+  },
+  {
+    "pdb": "1ake",
+    "case": "kinase and coupled alternatives",
+    "revision": "2024-12-25",
+    "sha256": "a27e22d37ee7dfdb48ba8941467a92889a1932281459cb2d472ad2aea79b9927",
+    "sites": 3816,
+    "waters": 378,
+    "links": 0
+  },
+  {
+    "pdb": "2lzt",
+    "case": "water-rich protein and inorganic ligands",
+    "revision": "2024-11-06",
+    "sha256": "8419d137c84f946ee5a06a601204c5d8e5f1c1eea3b52f4ff3d5f0262db0d73e",
+    "sites": 1270,
+    "waters": 249,
+    "links": 4
+  },
+  {
+    "pdb": "1hck",
+    "case": "internal kinase loop, alternate Gln, ATP and magnesium",
+    "revision": "2024-02-07",
+    "sha256": "901ecbcd2573c3e481007d7c508cc81e18269e730d4ac03e8299a7ae8e2a62ab",
+    "sites": 2510,
+    "waters": 108,
+    "links": 6
+  },
+  {
+    "pdb": "1fin",
+    "case": "kinase and cyclin with two complex instances",
+    "revision": "2024-02-07",
+    "sha256": "ad0e2187b30adf61f791eb096d26d81914049b92e11152cddf2fa2ab37d674ad",
+    "sites": 9476,
+    "waters": 416,
+    "links": 0
+  },
+  {
+    "pdb": "1aq1",
+    "case": "two disjoint internal kinase gaps",
+    "revision": "2024-05-22",
+    "sha256": "0fca9a981f6044e70fca481bed2eb200a7427bb46f539f14fc3736aa9f348141",
+    "sites": 2390,
+    "waters": 125,
+    "links": 0
+  },
+  {
+    "pdb": "1b38",
+    "case": "internal kinase loop and acetyl cap",
+    "revision": "2024-11-06",
+    "sha256": "9165577ebb931ad5122fe1386577858f56dcb4fadf8299bfac620b68142fdf22",
+    "sites": 2576,
+    "waters": 206,
+    "links": 7
+  },
+  {
+    "pdb": "1i0z",
+    "case": "NADH and oxamate with copy-specific phosphate stereochemistry",
+    "revision": "2023-08-09",
+    "sha256": "4470e6bd694749e75aef53ab5384915365f1601b010d1ad7b9bfc24e380a4b64",
+    "sites": 5522,
+    "waters": 318,
+    "links": 0
+  },
+  {
+    "pdb": "1i10",
+    "case": "multiple NADH copies and ligand environments",
+    "revision": "2023-08-09",
+    "sha256": "ac5875ad3a2d042daa2e02a4770fc1d5f30b67150ba88e7817f54abfd6c95311",
+    "sites": 21581,
+    "waters": 652,
+    "links": 0
+  },
+  {
+    "pdb": "3a1r",
+    "case": "neutron RNase A, paired H/D backbone exchange",
+    "revision": "2024-11-06",
+    "sha256": "0150f830a7bd6dc76fd071028b6a198e86c7a7e117e911e47a25ea8a025d8ff5",
+    "sites": 2209,
+    "waters": 92,
+    "links": 4,
+    "isotopes": {
+      "H": 783,
+      "D": 383,
+      "exchange_pairs": 119,
+      "negative_occupancy": 0
+    }
+  },
+  {
+    "pdb": "4fc1",
+    "case": "neutron crambin, isotope exchange at noncoincident sites",
+    "revision": "2024-11-20",
+    "sha256": "394458950e96a66373d77ecfd6e3ca4e68b642a8df4df74143da9dc0d2df37db",
+    "sites": 805,
+    "waters": 42,
+    "links": 3,
+    "isotopes": {
+      "H": 289,
+      "D": 147,
+      "exchange_pairs": 37,
+      "negative_occupancy": 0
+    }
+  },
+  {
+    "pdb": "3kkx",
+    "case": "neutron carbonic anhydrase, signed deuterium occupancy and zinc",
+    "revision": "2023-09-06",
+    "sha256": "3caefbd55bcb00342a0235b42619b78307b8140ff7177c61503723032d93813b",
+    "sites": 4751,
+    "waters": 227,
+    "links": 4,
+    "isotopes": {
+      "H": 1563,
+      "D": 902,
+      "exchange_pairs": 0,
+      "negative_occupancy": 111
+    }
+  },
+  {
+    "pdb": "8rli",
+    "case": "perdeuterated lysozyme, mixed alternate and exchange labels",
+    "revision": "2025-01-29",
+    "sha256": "bf7d551f01168bc7a5c5436211106156a2c491e34ded91a0b2d59628edc72e13",
+    "sites": 2583,
+    "waters": 88,
+    "links": 4,
+    "isotopes": {
+      "H": 66,
+      "D": 1206,
+      "exchange_pairs": 18,
+      "negative_occupancy": 0
+    }
+  },
+  {
+    "pdb": "8rlh",
+    "case": "hydrogenated lysozyme, mixed alternate and exchange labels",
+    "revision": "2025-01-29",
+    "sha256": "889f7d15e5165971fdbb5bc1c50bca943ea59d01145b66cc3e12cf7a7c651d1e",
+    "sites": 2510,
+    "waters": 105,
+    "links": 4,
+    "isotopes": {
+      "H": 847,
+      "D": 393,
+      "exchange_pairs": 9,
+      "negative_occupancy": 0
+    }
+  }
+]

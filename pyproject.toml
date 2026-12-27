@@ -4,23 +4,13 @@ build-backend = "hatchling.build"
 
 [project]
 name = "caddforge-structure"
-version = "0.1.0"
-description = "Protein-ligand cofolding workflows (Cofoldia) for the CADDForge toolbox."
+version = "0.2.0.dev0"
+description = "Structure acquisition, preparation, validation and optional protein-ligand cofolding for CADDForge."
 readme = "README.md"
 requires-python = ">=3.10"
-# Cofolding engines are not Python dependencies: each runs from its own
-# verified conda-pack environment (see src/cadd_structure/engines).
-# Core provides reviewed environment-pack acquisition, and MD 0.16.0
-# provides the ligand-parameter reuse API used by Cofoldia.
 dependencies = [
   "caddforge-core>=0.27.0",
-  "caddforge-docking>=0.9.0",
-  "caddforge-md>=0.16.0",
   "gemmi==0.7.5",
-  "numpy>=1.26",
-  "posebusters==0.6.5",
-  "pyyaml>=6.0",
-  "rdkit>=2024.9.2",
 ]
 authors = [
   { name = "Manuel Sellner", email = "manuel.sellner@idorsia.com" },
@@ -29,19 +19,70 @@ authors = [
 license = { text = "MIT" }
 
 [project.optional-dependencies]
-test = ["pytest>=7.0"]
+# Engines run in separate verified packs. MD 0.16 provides ligand parameter reuse.
+cofoldia = [
+  "caddforge-docking>=0.9.0",
+  "caddforge-md>=0.16.0",
+  "numpy>=1.26",
+  "posebusters==0.6.5",
+  "pyyaml>=6.0",
+  "rdkit>=2024.9.2",
+]
+gui = ["caddforge-gui>=0.12.0"]
+chemistry = ["rdkit>=2024.9.2"]
+comparison = ["scipy>=1.10"]
+validation = ["cctbx-base==2025.11"]
+network = ["pdb2pqr==3.8.0"]
+prepare = ["rdkit>=2024.9.2", "pdbfixer>=1.12,<2", "openmm>=8.2,<9", "propka>=3.5.1,<4"]
+md = ["caddforge-md[minimize]>=0.16.0"]
+gamd = ["caddforge-md[gamd,minimize]>=0.16.0", "parmed>=4", "rdkit>=2024.9.2"]
+docking = ["caddforge-md[minimize]>=0.16.0", "caddforge-docking>=0.9.0"]
+meeko = ["meeko==0.9.0", "rdkit>=2024.9.2", "numpy>=1.24", "scipy>=1.10"]
+fep = ["caddforge-md>=0.16.0", "caddforge-fep>=0.12.0", "openmm>=8.2,<9"]
+test = ["pytest>=8", "ruff>=0.10"]
 
 [project.entry-points."caddforge.tools"]
 structure-cofoldia = "cadd_structure.tool:CofoldiaTool"
 structure-colabfold-search = "cadd_structure.tool:ColabFoldSearchTool"
 structure-databases = "cadd_structure.tool:DatabasesTool"
 structure-predict = "cadd_structure.tool:PredictTool"
+structure-fetch = "cadd_structure.preparation.tools:FetchTool"
+structure-batch-inputs = "cadd_structure.preparation.tools:BatchInputsTool"
+structure-import-pose = "cadd_structure.preparation.tools:ImportPoseTool"
+structure-inspect = "cadd_structure.preparation.tools:InspectTool"
+structure-prepare = "cadd_structure.preparation.tools:PrepareTool"
+structure-validate = "cadd_structure.preparation.tools:ValidateTool"
+structure-hydrogen-network = "cadd_structure.preparation.tools:NetworkTool"
+structure-microstates = "cadd_structure.preparation.tools:MicrostatesTool"
+structure-derive = "cadd_structure.preparation.tools:DeriveTool"
+structure-search = "cadd_structure.preparation.tools:SearchTool"
+structure-align = "cadd_structure.preparation.tools:AlignTool"
+structure-ensemble = "cadd_structure.preparation.tools:EnsembleTool"
+structure-model = "cadd_structure.preparation.tools:ModellingTool"
+structure-water-conservation = "cadd_structure.preparation.tools:ConservationTool"
+structure-adopt = "cadd_structure.preparation.tools:AdoptTool"
+structure-handoff = "cadd_structure.preparation.tools:HandoffTool"
+
+[project.entry-points."caddforge.gui_extensions"]
+structure = "cadd_structure.preparation.gui:StructureExtension"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/cadd_structure"]
 
+[tool.hatch.build.targets.sdist]
+include = [
+  "/src", "/tests", "/scripts", "/examples", "/envs", "/preparation",
+  "/LICENSE", "/README.md", "/pyproject.toml",
+]
+exclude = ["**/runs/**", "**/*.log", "**/__pycache__/**", "**/.pytest_cache/**"]
+skip-excluded-dirs = true
+
 [tool.pytest.ini_options]
+testpaths = ["tests", "preparation/tests"]
 markers = [
   "external: requires real engine environments, weights or reference databases",
   "slow: long-running scientific integration test excluded from the default CI suite",
 ]
+
+[tool.ruff]
+line-length = 100

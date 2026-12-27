@@ -1,0 +1,106 @@
+# Offline transport control using the pinned 1ROB and C2P files in benchmarks/.
+# These assignments and the neutral CCD graph test identity preservation.
+# They do not define a preferred physiological state.
+pipeline:
+  stages:
+    - id: observations
+      tool: structure/fetch
+      config:
+        input_path: 1rob.cif.gz
+        identifier: 1rob
+        expected_sha256: 05c28671c2bb0440266202ef62b231277a99b0662aec043043b72c1955ec4795
+        offline: true
+    - id: component
+      tool: structure/fetch
+      config:
+        input_path: C2P.cif
+        resource: ccd
+        identifier: C2P
+        expected_sha256: 782ba81e419bdc34da7d0079ab3236946881ca998fac71c8cf0f3edc68fb561b
+        offline: true
+    - id: inspect
+      tool: structure/inspect
+      config: &observed
+        selection:
+          assembly: deposited
+          alternatives: {"A:9": A}
+          reference_ligand: "A:126"
+        complete_ligand: true
+        predict_pka: true
+        ph: 7.0
+        exposure: true
+        review_groups:
+          Histidine pair: ["A:12", "A:119"]
+      inputs:
+        source: observations.source
+        source_record: observations.source_record
+        ccd: component.source
+    - id: canonical
+      tool: structure/prepare
+      config:
+        <<: *observed
+        mode: interactive
+        residue_states: {"A:12": HID, "A:48": HIE, "A:105": HIE, "A:119": HIE}
+        coupled_site_reviews:
+          "A:73": Keep the Tyr73 and Tyr115 pair unchanged for this transport control.
+          "A:115": Keep the Tyr73 and Tyr115 pair unchanged for this transport control.
+          "A:126": Retain the neutral CCD state to test the ABFE reader.
+        hydrogen_placement: md
+        termini_policy: charged
+        complete_waters: true
+        water_decisions:
+          - water_id: "A:130"
+            action: protect
+            reason: Track the remote buried water through all three readers.
+      inputs:
+        source: observations.source
+        source_record: observations.source_record
+        ccd: component.source
+        inspection: inspect.inspection
+    - id: verify
+      tool: structure/validate
+      inputs:
+        prepared_package: canonical.prepared_package
+    - id: hydrated
+      tool: structure/derive
+      config:
+        purpose: md
+      inputs:
+        prepared_package: canonical.prepared_package
+    - id: plain
+      tool: structure/handoff
+      config:
+        consumer: md/plain-md
+      inputs:
+        prepared_package: hydrated.prepared_package
+    - id: docking
+      tool: structure/derive
+      config:
+        purpose: docking
+        water_decisions:
+          - water_id: "A:128"
+            action: remove
+            reason: Controlled one-water omission for the docking comparison.
+      inputs:
+        prepared_package: canonical.prepared_package
+    - id: unidock
+      tool: structure/handoff
+      config:
+        consumer: docking/unidock
+        receptor_converter: meeko
+        receptor_net_charge: 4
+      inputs:
+        prepared_package: docking.prepared_package
+    - id: fep
+      tool: structure/derive
+      config:
+        purpose: fep
+      inputs:
+        prepared_package: canonical.prepared_package
+    - id: abfe
+      tool: structure/handoff
+      config:
+        consumer: fep/openfe-abfe
+      inputs:
+        prepared_package: fep.prepared_package
+poll_interval_seconds: 1.0

@@ -1,0 +1,54 @@
+# Offline synthetic peptide, ethanol and one water. Run from this directory.
+pipeline:
+  stages:
+    - id: prepare
+      tool: structure/prepare
+      config:
+        input_path: peptide-ethanol.pdb
+        source_kind: modelled
+        selection:
+          reference_ligand: "B:1"
+        ligand_sdf: ethanol.sdf
+        sdf_mode: same_frame
+        hydrogen_placement: md
+        termini_policy: charged
+    - id: minimize
+      tool: md/minimize
+      config:
+        lig_resname: LIG
+        ligand_net_charge: 0
+        mode: ligand_only
+        platform: CPU
+        cpu_threads: 1
+        strict_quality: true
+      inputs:
+        complex: prepare.complex
+        ligand: prepare.reference_ligand
+        ligand_atom_map: prepare.ligand_atom_map
+        protein_states: prepare.complex_protein_states
+        protein_links: prepare.complex_protein_links
+    - id: adopt
+      tool: structure/adopt
+      config:
+        mode: ligand_only
+      inputs:
+        prepared_package: prepare.prepared_package
+        complex: minimize.complex
+        ligand: minimize.ligand
+        protein_states: minimize.protein_states
+        protein_links: minimize.protein_links
+        result_record: minimize.result_record
+        regions: minimize.regions
+        atom_mapping: minimize.atom_mapping
+        output_mapping: minimize.output_mapping
+        preparation_summary: minimize.preparation_summary
+        diagnostics: minimize.diagnostics
+        amber_topology: minimize.amber_topology
+        amber_coordinates: minimize.amber_coordinates
+        prepared_positions: minimize.prepared_positions
+        minimized_positions: minimize.minimized_positions
+    - id: validate
+      tool: structure/validate
+      inputs:
+        prepared_package: adopt.prepared_package
+poll_interval_seconds: 1.0

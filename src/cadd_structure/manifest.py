@@ -19,6 +19,7 @@ from caddforge.core.molecule_files import iter_sdf_records
 
 SCHEMA_NAME = "cadd_structure.pose_manifest"
 SCHEMA_VERSION = 1
+CAMPAIGN_SCHEMA_NAME = "cadd_structure.cofoldia_hypotheses"
 PATH_COLUMNS = (
     "native_confidence_file",
     "pose_file",

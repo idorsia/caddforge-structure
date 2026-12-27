@@ -1,0 +1,43 @@
+# Two generated alanine tripeptides, ethanol and one water.
+# Requires a version of caddforge-md with md/cluster-complexes.
+pipeline:
+  stages:
+    - id: inputs
+      tool: structure/batch-inputs
+      config:
+        member_paths: [peptide-ethanol.pdb, peptide-ethanol-second.pdb]
+        ligand_paths: [ethanol.sdf, ethanol.sdf]
+    - id: models
+      tool: structure/prepare
+      config:
+        source_kind: modelled
+        selection:
+          reference_ligand: "B:1"
+        sdf_mode: same_frame
+      inputs:
+        source: inputs.sources
+        source_record: inputs.source_records
+        ligand_sdf: inputs.ligand_sdf
+      scatter:
+        by: input_path
+        chunk_size: 1
+    - id: ensemble
+      tool: structure/ensemble
+      config:
+        members:
+          - {name: first, state: test, chains: [A]}
+          - {name: second, state: test, chains: [A]}
+        reference: first
+        write_pose_manifest: true
+        cluster_cutoff_angstrom: 0.5
+      inputs:
+        prepared_packages: models.prepared_package
+    - id: compare
+      tool: md/cluster-complexes
+      config:
+        pocket:
+          mode: residues
+          residues: ["A:1", "A:2", "A:3"]
+      inputs:
+        pose_manifest: ensemble.pose_manifest
+poll_interval_seconds: 1.0

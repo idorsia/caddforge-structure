@@ -1,0 +1,23 @@
+REMARK 900 GENERATED ALA-ASP-ALA FIXTURE. RDKIT EMBEDDING SEED 123.
+ATOM      1  N   ALA A   1      -3.133  -1.810   1.557  1.00  0.00           N
+ATOM      2  CA  ALA A   1      -3.353  -1.286   0.209  1.00  0.00           C
+ATOM      3  C   ALA A   1      -2.077  -0.695  -0.330  1.00  0.00           C
+ATOM      4  O   ALA A   1      -1.667  -1.045  -1.470  1.00  0.00           O
+ATOM      5  CB  ALA A   1      -4.454  -0.223   0.227  1.00  0.00           C
+ATOM      6  N   ASP A   2      -1.344   0.273   0.435  1.00  0.00           N
+ATOM      7  CA  ASP A   2      -0.099   0.873  -0.056  1.00  0.00           C
+ATOM      8  C   ASP A   2       1.032  -0.110   0.089  1.00  0.00           C
+ATOM      9  O   ASP A   2       1.133  -0.794   1.144  1.00  0.00           O
+ATOM     10  CB  ASP A   2       0.234   2.161   0.715  1.00  0.00           C
+ATOM     11  CG  ASP A   2      -0.812   3.210   0.491  1.00  0.00           C
+ATOM     12  OD1 ASP A   2      -0.766   3.939  -0.535  1.00  0.00           O
+ATOM     13  OD2 ASP A   2      -1.858   3.352   1.398  1.00  0.00           O
+ATOM     14  N   ALA A   3       2.018  -0.231  -0.947  1.00  0.00           N
+ATOM     15  CA  ALA A   3       3.161  -1.142  -0.829  1.00  0.00           C
+ATOM     16  C   ALA A   3       4.145  -0.610   0.172  1.00  0.00           C
+ATOM     17  O   ALA A   3       4.523   0.591   0.116  1.00  0.00           O
+ATOM     18  CB  ALA A   3       3.843  -1.329  -2.187  1.00  0.00           C
+ATOM     19  OXT ALA A   3       4.662  -1.455   1.150  1.00  0.00           O
+TER
+HETATM   20  O   HOH B   1      11.600   1.000   1.400  1.00  0.00           O
+END

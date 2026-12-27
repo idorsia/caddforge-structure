@@ -1,0 +1,24 @@
+# Generated tripeptide. A separate protein model keeps no template environment.
+# Inspect each hypothesis before selecting a specific revision for preparation.
+pipeline:
+  stages:
+    - id: proposals
+      tool: structure/model
+      config:
+        input_path: peptide-ethanol.pdb
+        source_kind: modelled
+        chain: A
+        homology:
+          target_id: synthetic-tripeptide
+          template: AAA
+          target: AGA
+    - id: inspect
+      tool: structure/inspect
+      config:
+        source_kind: modelled
+      inputs:
+        source: proposals.sources
+        source_record: proposals.source_records
+      scatter:
+        by: input_path
+        chunk_size: 1

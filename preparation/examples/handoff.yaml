@@ -1,0 +1,58 @@
+# Consumer input checks only, on a synthetic model with one water.
+# Requires the MD, Docking, UniDockTools and FEP plugins with OpenMM.
+pipeline:
+  stages:
+    - id: canonical
+      tool: structure/prepare
+      config:
+        input_path: peptide-ethanol.pdb
+        source_kind: modelled
+        selection:
+          reference_ligand: "B:1"
+        ligand_sdf: ethanol.sdf
+        sdf_mode: same_frame
+        hydrogen_placement: md
+        termini_policy: charged
+        complete_waters: true
+    - id: md_model
+      tool: structure/derive
+      config:
+        purpose: md
+      inputs:
+        prepared_package: canonical.prepared_package
+    - id: checked_md
+      tool: structure/handoff
+      config:
+        consumer: md/minimize
+      inputs:
+        prepared_package: md_model.prepared_package
+    - id: fep_model
+      tool: structure/derive
+      config:
+        purpose: fep
+      inputs:
+        prepared_package: canonical.prepared_package
+    - id: checked_abfe
+      tool: structure/handoff
+      config:
+        consumer: fep/openfe-abfe
+      inputs:
+        prepared_package: fep_model.prepared_package
+    - id: docking_model
+      tool: structure/derive
+      config:
+        purpose: docking
+        water_decisions:
+          - water_id: "C:1"
+            action: remove
+            reason: Dry docking control on the synthetic model
+      inputs:
+        prepared_package: canonical.prepared_package
+    - id: checked_docking
+      tool: structure/handoff
+      config:
+        consumer: docking/unidock
+        receptor_net_charge: 0
+      inputs:
+        prepared_package: docking_model.prepared_package
+poll_interval_seconds: 1.0

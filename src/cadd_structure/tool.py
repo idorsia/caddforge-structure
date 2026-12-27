@@ -5,10 +5,23 @@ from __future__ import annotations
 from caddforge.core import ArtifactKind, InputPort, OutputPort, ToolPlugin
 from caddforge.core.job_resume import ToolResumeSpec
 
-from .cofoldia import CofoldiaConfig, CofoldiaWorkflow, resume_inspect
+from ._optional import CAMPAIGN_AVAILABLE, PREDICTION_AVAILABLE
 from .colabfold import ColabFoldSearchConfig, ColabFoldSearchWorkflow
 from .databases import DatabasesConfig, DatabasesWorkflow
-from .predict import PredictConfig, PredictWorkflow
+
+# Wheel entry points are unconditional. Core asks for both classes at discovery,
+# including on machines that only inspect structures or stage databases.
+if PREDICTION_AVAILABLE:
+    from .predict import PredictConfig, PredictWorkflow
+else:
+    from ._optional import NeedsCofoldia as PredictConfig
+    from ._optional import UnavailableWorkflow as PredictWorkflow
+
+if CAMPAIGN_AVAILABLE:
+    from .cofoldia import CofoldiaConfig, CofoldiaWorkflow, resume_inspect
+else:
+    from ._optional import NeedsCofoldia as CofoldiaConfig
+    from ._optional import UnavailableWorkflow as CofoldiaWorkflow
 
 
 def _cofoldia_resume_inspect(job, config):
@@ -51,7 +64,10 @@ class CofoldiaTool(ToolPlugin):
                    path_collection_column="minimized_pose_file"),
         OutputPort("result_record", ArtifactKind.FILE, "result_record"),
     )
-    resume_spec = ToolResumeSpec(_cofoldia_resume_inspect, lambda job, config: config, coordinator_only=True)
+    resume_spec = (
+        ToolResumeSpec(_cofoldia_resume_inspect, lambda job, config: config, coordinator_only=True)
+        if CAMPAIGN_AVAILABLE else None
+    )
 
 
 class ColabFoldSearchTool(ToolPlugin):
@@ -70,7 +86,7 @@ class ColabFoldSearchTool(ToolPlugin):
 
 
 class DatabasesTool(ToolPlugin):
-    """Download, verify, install and activate search databases and model parameters."""
+    """Manage coordinate snapshots, search databases and model parameters."""
 
     section = "structure"
     name = "databases"
@@ -79,7 +95,7 @@ class DatabasesTool(ToolPlugin):
     input_ports = ()
     output_ports = (
         OutputPort("active_databases", ArtifactKind.FILE, "active_databases",
-                   description="active.json naming the active version of each database."),
+                   description="Active catalogue versions and, for coordinate actions, the active snapshot."),
         OutputPort("install_report", ArtifactKind.FILE, "install_report"),
     )
 

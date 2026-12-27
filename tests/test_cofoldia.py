@@ -916,9 +916,9 @@ def test_fast_preset_runs_prediction_clustering_and_minimization(cofoldia_config
 def test_resume_recovers_transient_prediction_preparation(cofoldia_config, monkeypatch):
     import time
 
-    from caddforge.core.lifecycle import persist_result
     from caddforge.core.job_registry import get_job
     from caddforge.core.job_resume import plan_job_resume, resume_recorded_job
+    from caddforge.core.lifecycle import persist_result
 
     from cadd_structure.predict import PredictWorkflow
 
@@ -940,7 +940,9 @@ def test_resume_recovers_transient_prediction_preparation(cofoldia_config, monke
         job, registry_path=config.registry_path, runs_root=runs_root,
         idempotency_key="retry-transient-preparation", expected_fingerprint=reviewed.fingerprint,
     )
-    deadline = time.monotonic() + 30
+    # A detached coordinator imports all installed scientific plugins from a cold
+    # interpreter. Keep the asynchronous retry and wait for its terminal state.
+    deadline = time.monotonic() + 180
     while time.monotonic() < deadline:
         current = get_job(job.id, registry_path=config.registry_path)
         if current and current.status in {JobStatus.COMPLETED, JobStatus.FAILED}:
@@ -1078,6 +1080,7 @@ def test_strict_ensemble_requires_reported_usable_rows(tmp_path, expected):
 
 def test_resume_pre_spec_docking_failure(cofoldia_config, monkeypatch):
     from cadd_docking.gnina import GninaConfig
+
     from cadd_structure.cofoldia import CofoldiaWorkflow
 
     config = cofoldia_config()
@@ -1101,3 +1104,41 @@ def test_resume_pre_spec_docking_failure(cofoldia_config, monkeypatch):
         if name.startswith("gnina-"):
             assert phase["preparation_history"]
             assert not phase["preparation_failures"]
+
+
+def test_campaign_selects_the_committed_prediction_for_preparation(cofoldia_config, tmp_path):
+    """Keep the campaign selection and original, assessed coordinates paired."""
+    from cadd_structure.manifest import CAMPAIGN_SCHEMA_NAME
+    from cadd_structure.preparation.config import ImportPoseConfig
+    from cadd_structure.preparation.poses import ImportPoseWorkflow
+    from cadd_structure.preparation.runtime import Output
+
+    config = cofoldia_config(
+        preset="prediction_only",
+        prediction={"chunk_size": 3, "qc": {"run_posebusters": True, "workers": 1}},
+        docking={"enabled": False}, minimization={"enabled": False},
+    )
+    job, result = _run(config)
+    assert result.status == JobStatus.COMPLETED, result.metrics
+    manifest, = job.run_directory.glob(
+        "phases/predict-openfold3/group_*/results/predict/usable_pose_manifest.csv"
+    )
+    hypotheses = Path(result.paths["hypotheses"])
+    member = next(row for row in _rows(hypotheses) if row["microstate_id"] == "acetamide_ammonium")
+    selection = ImportPoseConfig(
+        manifest_path=manifest, hypotheses_path=hypotheses, pose_id=member["pose_id"],
+        registry_path=config.registry_path, run_directory=tmp_path / "import",
+    )
+    reader = ImportPoseWorkflow(selection)
+    output = Output(tmp_path / "selection")
+    reader.execute(selection, output)
+    record = json.loads(output.paths["source_record"].read_bytes())
+    assert record["evidence"]["campaign"]["schema"] == CAMPAIGN_SCHEMA_NAME
+    assert record["pose"]["cofoldia_selected"]
+    assert record["pose"]["coordinates"] == "original_prediction"
+    assert record["pose"]["pose_id"] == member["pose_id"]
+    schema = hypotheses.with_name("hypotheses.schema.json")
+    legacy = {**json.loads(schema.read_bytes()), "schema": "cadd_fold.cofoldia_hypotheses"}
+    schema.write_text(json.dumps(legacy))
+    with pytest.raises(ValueError, match="differs from the original"):
+        reader.prepare_job()

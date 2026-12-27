@@ -49,9 +49,14 @@ from caddforge.core.workflow import Workflow
 
 from ..chemistry import Microstate, load_microstates, safe_identifier
 from ..manifest import (
-    csv_has_rows as _has_rows, csv_rows as _rows, csv_text as _csv_text,
-    read_sdf_records, resolve_path as _resolve, sdf_record,
+    CAMPAIGN_SCHEMA_NAME,
+    read_sdf_records,
+    sdf_record,
 )
+from ..manifest import csv_has_rows as _has_rows
+from ..manifest import csv_rows as _rows
+from ..manifest import csv_text as _csv_text
+from ..manifest import resolve_path as _resolve
 from ..manifest import write_csv as _write_csv
 from ..msa import assign_from_manifest
 from ..structures import validate_histidine_numbering
@@ -64,7 +69,8 @@ from .collectors import (
 )
 from .config import CofoldiaConfig
 from .phase_preparation import prepare_children, retryable_preparation, store_specs
-from .prediction_results import prediction_outcomes, prediction_phase_name as _predict_phase_name
+from .prediction_results import prediction_outcomes
+from .prediction_results import prediction_phase_name as _predict_phase_name
 
 LOGGER_NAME = "cadd_structure.cofoldia"
 logger = logging.getLogger(LOGGER_NAME)
@@ -1260,7 +1266,7 @@ class CofoldiaWorkflow(Workflow):
         )
         atomic_write_json(
             output / "hypotheses.schema.json",
-            {"schema": "cadd_structure.cofoldia_hypotheses", "version": 1, "record_index": "one-based",
+            {"schema": CAMPAIGN_SCHEMA_NAME, "version": 1, "record_index": "one-based",
              "paths": "relative to this directory; checksummed in manifest_checksums.json"},
         )
         metrics: dict[str, Any] = {

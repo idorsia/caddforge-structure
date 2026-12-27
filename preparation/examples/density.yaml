@@ -1,0 +1,25 @@
+# Run in a pilot directory staged with --density. Uses only its local files.
+# States below are control choices, not recommendations for the enzyme.
+pipeline:
+  stages:
+    - id: canonical
+      tool: structure/prepare
+      config:
+        input_path: 3ptb.cif.gz
+        expected_sha256: 86281a7d2c37f82793a01d110f63448129f74e02cec3b04dd38344715c746b29
+        selection:
+          assembly: deposited
+        map_2fo_fc_path: 3ptb.2fo-fc.cif.gz
+        map_fo_fc_path: 3ptb.fo-fc.cif.gz
+        residue_states:
+          "A:40": HIE
+          "A:57": HID
+          "A:70": GLU
+          "A:80": GLU
+          "A:91": HIE
+    - id: maps
+      tool: structure/validate
+      config:
+        export_density_maps: true
+      inputs:
+        prepared_package: canonical.prepared_package

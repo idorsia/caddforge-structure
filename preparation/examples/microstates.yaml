@@ -1,0 +1,42 @@
+# Explicit state hypotheses on a generated tripeptide. No H coordinates
+# are generated without MD placement on the canonical preparation.
+pipeline:
+  stages:
+    - id: reference
+      tool: structure/prepare
+      config:
+        input_path: histidine.pdb
+        source_kind: modelled
+        residue_states:
+          "A:2": HID
+    - id: alternatives
+      tool: structure/microstates
+      config:
+        hypotheses:
+          - name: epsilon
+            reason: Test the alternate neutral histidine tautomer
+            residue_states:
+              "A:2": HIE
+          - name: cation
+            reason: Compare the doubly protonated histidine
+            residue_states:
+              "A:2": HIP
+      inputs:
+        prepared_package: reference.prepared_package
+    - id: compare
+      tool: structure/ensemble
+      config:
+        reference: reference
+        members:
+          - {name: reference, state: HID, chains: [A]}
+          - {name: epsilon, state: HIE, chains: [A]}
+          - {name: cation, state: HIP, chains: [A]}
+      inputs:
+        prepared_packages: alternatives.prepared_packages
+    - id: verify_members
+      tool: structure/validate
+      scatter:
+        by: bundle
+        chunk_size: 1
+      inputs:
+        prepared_package: compare.prepared_packages

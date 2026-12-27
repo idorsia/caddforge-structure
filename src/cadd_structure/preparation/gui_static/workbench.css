@@ -1,0 +1,48 @@
+.cs-workbench,.cs-workbench .cs-grid,.cs-workbench .cs-detail {
+    display:grid;
+    gap: .85rem;
+    min-width:0;
+}
+.cs-workbench [hidden] {display:none}
+.cs-workbench .cs-sequence {display:block; overflow-wrap:anywhere; white-space:normal; padding:.6rem 0}
+.cs-workbench .cs-inline {display:flex; align-items:center; gap:.5rem; flex-wrap:wrap}
+.cs-workbench .cs-scroll {overflow:auto; max-height:26rem; border:1px solid var(--border,#cbd5e1); border-radius:.6rem}
+.cs-workbench .cs-scroll table {width:100%; border-collapse:separate; border-spacing:0}
+.cs-workbench .cs-scroll td,.cs-workbench .cs-scroll th {
+    padding:.65rem .75rem; text-align:left; vertical-align:middle;
+    font-size:.875rem; white-space:normal; overflow-wrap:anywhere; min-width:5rem;
+    border-bottom:1px solid var(--border,#e2e8f0);
+}
+.cs-workbench .cs-scroll th {position:sticky; top:0; z-index:1; background:var(--input-bg,#fff); color:var(--ink,#102239)}
+.cs-workbench button {cursor:pointer; white-space:nowrap}
+.cs-workbench .cs-detail > button {justify-self:start}
+.cs-workbench .cs-scroll .btn {min-height:30px; padding:.32rem .55rem; font-size:.8rem}
+.cs-workbench .cs-scroll th {word-break:normal; overflow-wrap:normal}
+.cs-workbench summary {cursor:pointer; font-weight:600; padding:.65rem; color:var(--accent)}
+.cs-workbench .cs-badge {display:inline-block; font-size:.78rem; font-weight:500; padding:.3rem .55rem;
+    background:var(--tint); color:var(--accent); border-radius:1rem; margin-left:.75rem}
+.cs-workbench .cs-diagnostics {background:var(--soft); border:1px solid var(--border); border-radius:.6rem}
+.cs-workbench .cs-detail iframe {scroll-margin-top:5rem}
+.cs-workbench input,.cs-workbench select {max-width:100%}
+.cs-workbench button:disabled {opacity:.45; cursor:default}
+.cs-workbench .cs-detail {border:1px solid var(--border,#cbd5e1); border-radius:.6rem; padding:1rem}
+.cs-workbench iframe {border:0; width:100%; height:760px; background:#fff}
+.cs-workbench [role=status]:empty {display:none}
+.cs-download .input-tabs {margin:0; max-width:100%; flex-wrap:wrap}
+.cs-download .cs-grid,.cs-download .cs-grid > div {min-width:0}
+.cs-download .cs-inline > div {max-width:100%; min-width:0}
+.cs-download .cs-grid p {overflow-wrap:anywhere}
+.cs-download .cs-grid textarea {width:100%; resize:vertical}
+.cs-download .cs-grid select {width:100%; min-width:0}
+.cs-download .cs-scroll :is(th,td):first-child {min-width:3rem; text-align:center}
+.cs-download input[type=checkbox] {accent-color:var(--accent); cursor:pointer}
+.cs-download .cs-scroll tr:has(input:checked) {background:var(--tint)}
+.cs-workbench .cs-site {display:grid; grid-template-columns:minmax(0,3fr) minmax(18rem,2fr); gap:1rem; align-items:start}
+.cs-workbench .cs-site .cs-scroll {max-height:21rem}
+.cs-workbench .cs-site details {min-width:0}
+.cs-workbench .cs-diagnostics > .cs-inline {padding:.1rem .6rem .7rem}
+.cs-workbench [aria-expanded=true] {box-shadow:inset 0 0 0 2px var(--accent)}
+.cs-workbench .cs-detail {container-type:inline-size}
+@container (max-width: 48rem) {
+    .cs-workbench .cs-site {grid-template-columns:minmax(0,1fr)}
+}

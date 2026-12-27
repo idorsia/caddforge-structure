@@ -1,4 +1,4 @@
-"""Provisioning of search databases and model parameters (``structure/databases``)."""
+"""Coordinate snapshots, search databases and model parameters (``structure/databases``)."""
 
 from .catalog import CATALOG, Archive, CatalogEntry, find_entry, latest
 from .config import DatabaseRequest, DatabasesConfig, DownloadOptions

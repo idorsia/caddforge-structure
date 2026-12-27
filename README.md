@@ -1,9 +1,108 @@
-# caddforge-structure
+# CADDForge Structure
 
-Protein–ligand cofolding (Cofoldia) for the CADDForge toolbox.
+Acquire, inspect, prepare and validate structures in the CADDForge CLI and
+Workbench. Import experimental data, local models or paired predictions.
+Keep the observations, atom identities, reviewed chemistry and water choices
+in a portable package. Docking, MD and FEP get separately verified derivatives.
 
-Install the standalone plugin with `python -m pip install caddforge-structure==0.1.0`.
-The following tools require separate engine environments and data.
+In the Workbench, open **Tools** and choose a category.
+
+- **Folding & co-folding** includes Database Downloads, ColabFold Search
+  and Import Predicted Pose.
+  The optional cofolding dependencies enable Predict Complexes and Cofoldia.
+- **Structure preparation** contains PDB Search, PDB Download, Inspect Structure,
+  Prepare Structure, Validate Structure and Align Structures. Open **More tools**
+  for ProMod3, water analysis, receptor microstates and other specialist tasks.
+
+Search includes the tools under **More tools**. The [workflow guide](preparation/README.md)
+lists the corresponding CLI commands.
+
+## Install
+
+This checkout develops **0.2.0.dev0**. The two installation choices apply to
+the next release. From the checkout, use `python -m pip install .` or
+`python -m pip install ".[cofoldia]"`. Version 0.1.0 provides cofolding only.
+
+After publication, install the lightweight tools with
+
+```bash
+python -m pip install caddforge-structure
+```
+
+Add the Cofoldia dependencies in the same Python environment with
+
+```bash
+python -m pip install "caddforge-structure[cofoldia]"
+```
+
+The same wheel provides both installations. The base requires Python 3.10
+or newer, CADDForge Core and Gemmi. It includes coordinate management,
+the preparation workflows and the Workbench extension. No folding engine,
+model weights or reference databases are downloaded on installation.
+Use `[gui]` to include the Workbench host. Open **Tools → Structure preparation**
+to search for a structure or inspect a previously downloaded file.
+Setup, drafts, compute settings, Mol* and **Jobs** are shared with the
+other plugins. The CLI works independently of the GUI.
+The [preparation guide](preparation/README.md) lists optional chemistry, repair,
+validation and simulation dependencies. Installing Cofoldia also installs
+Docking, MD, RDKit, PoseBusters and their dependencies. MD's descriptor
+dependency brings in PyTorch through TorchANI. Folding engines run from
+separate packs.
+
+For a Linux CPU host, install a compatible PyTorch build **before** adding
+`[cofoldia]`. These ranges match the current TorchANI requirements for the
+Python versions tested in CI.
+
+```bash
+python -m pip install --index-url https://download.pytorch.org/whl/cpu \
+  'torch>=2.8,<=2.13; python_version == "3.10"' \
+  'torch>=2.8,<2.16; python_version >= "3.11"'
+```
+
+After adding the extra, run `python -m pip check`. An installation with CPU
+PyTorch can manage and review jobs. Check each engine's own hardware and
+environment requirements before submitting predictions.
+
+## Start locally
+
+Run this offline pipeline from the repository root with the plugin installed.
+
+```bash
+caddforge list-tools
+caddforge show-config structure prepare
+cd preparation/examples
+caddforge run pipeline run -c local.yaml
+```
+
+It keeps the input water in the canonical model, removes it in a docking
+derivative and restores it in a new revision. See the [workflow inventory](preparation/README.md#choose-a-workflow),
+[water and chemistry review](preparation/docs/preparation.md) and
+[validation controls](preparation/benchmarks/README.md).
+
+## One database command
+
+Use `structure/databases` for both coordinate and cofolding resources. Existing
+catalogue jobs that specify `databases` still select `install`. For an inventory
+without downloading files, save the following as `status.yaml` and run
+`caddforge run structure databases -c status.yaml`.
+
+```yaml
+action: status
+databases_dir: /shared/caddforge/databases
+```
+
+The [coordinate actions](preparation/docs/acquisition.md#optional-mirror-and-search)
+use a separate activation file below the same root. PDB100 is an MMseqs2
+template database. A complete experimental mmCIF mirror requires its own files.
+
+## Cofoldia
+
+The `predict` and `cofoldia` commands require the `cofoldia` extra. On a
+lightweight installation they display the installation command in
+`show-config` and reject submission before any job is created. Search and
+catalogue management remain available for sites that stage data separately.
+Use [import-pose](preparation/docs/fold.md) to review the original cofolded
+coordinates, verified ligand and provenance in the preparation workflow.
 
 - `structure/databases`: download, verify, install and activate the ColabFold MMseqs2
   databases (`uniref30_2601`, `colabfold_envdb_2023` by default) and model
@@ -35,8 +134,8 @@ The following tools require separate engine environments and data.
   (`tests/test_engine_conformance.py` runs it for every registered engine).
 
 The [Structure guide](https://github.com/idorsia/caddforge-docs/blob/main/docs/plugins/structure.md)
-describes configuration and outputs. After publication, install the plugin in a
-separate environment with `python -m pip install caddforge-structure==0.1.0`.
+describes configuration and outputs. Edit and review the resource requests
+and local paths before running a catalogue installation.
 
 ```bash
 caddforge show-config structure databases > databases.yaml       # once per site

@@ -4,6 +4,9 @@ from __future__ import annotations
 
 import csv
 import json
+import sys
+from contextlib import redirect_stderr
+from io import StringIO
 from pathlib import Path
 
 import pytest
@@ -177,12 +180,51 @@ def test_unsupported_engine_version_fails(predict_config, predict_inputs):
 
 
 def test_posebusters_runs_on_mapped_pose(monkeypatch, predict_config):
+    from rdkit import log_handler
+
+    from cadd_structure.qc import classify
+
     monkeypatch.setenv("FAKE_OF3_SKIP_QUERY", "q00001,q00002")
     config = predict_config(qc={"run_posebusters": True, "workers": 1})
-    _, result = _run(config)
-    qc_rows = [json.loads((result.paths["predictions_dir"] / r["qc_file"]).read_text()) for r in _rows(result.paths["pose_manifest"])]
+    original = StringIO()
+    monkeypatch.setattr(log_handler, "stream", original)
+    with StringIO() as job_log, redirect_stderr(job_log):
+        _, result = _run(config)
+    directory = result.paths["predictions_dir"]
+    poses = _rows(result.paths["pose_manifest"])
+    qc_rows = [json.loads((directory / row["qc_file"]).read_text()) for row in poses]
     assert qc_rows and all(q["checks"].get("mol_pred_loaded") is True for q in qc_rows)
     assert all(q["qc_class"] in {"plausible", "repairable"} for q in qc_rows)
+    assert log_handler.stream is original
+    # The same worker can assess the same pair after the first job closes its log.
+    again = classify(
+        fatal=[], pose_path=directory / poses[0]["pose_file"],
+        receptor_path=directory / poses[0]["receptor_file"], run_posebusters=True,
+    )
+    assert again.qc_class == qc_rows[0]["qc_class"]
+    assert again.checks == qc_rows[0]["checks"]
+    assert log_handler.stream is original
+
+
+def test_posebusters_recovers_a_closed_log_and_preserves_errors(monkeypatch):
+    from posebusters import PoseBusters
+    from rdkit import log_handler
+
+    from cadd_structure.qc import posebusters_checks
+
+    stale = StringIO()
+    stale.close()
+    monkeypatch.setattr(log_handler, "stream", stale)
+
+    def fail(self, **kwargs):
+        assert log_handler.stream is sys.stderr
+        log_handler.stream = stale
+        raise RuntimeError("reader failed")
+
+    monkeypatch.setattr(PoseBusters, "bust", fail)
+    with pytest.raises(RuntimeError, match="reader failed"):
+        posebusters_checks(Path("pose.sdf"), Path("receptor.pdb"))
+    assert log_handler.stream is sys.stderr
 
 
 def test_preflight_errors_are_actionable(predict_config, predict_inputs, tmp_path):

@@ -1,7 +1,7 @@
-"""``structure/databases``: provision public search databases and model parameters.
+"""``structure/databases``: provision public databases, parameters and coordinate snapshots.
 
-This is an online provisioning action for public reference data. It never
-receives sequences, ligands or experiment inputs.
+Coordinate actions use a separate snapshot pointer under the database root.
+Only a catalogue installation can update the active search and model resources.
 """
 
 from __future__ import annotations
@@ -14,17 +14,14 @@ from collections.abc import Callable, Iterator
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
-from uuid import uuid4
 
 from caddforge.core.env_cache import (
     default_environment_cache_root,
     pack_digest,
     packed_environment,
 )
-from caddforge.core.execution import default_run_directory, persist_config
 from caddforge.core.filesystem import atomic_write_json
 from caddforge.core.job import Job, JobStatus
-from caddforge.core.job_registry import record_job
 from caddforge.core.processes import run_streaming
 from caddforge.core.reporting import (
     current_reporter,
@@ -34,11 +31,12 @@ from caddforge.core.reporting import (
 )
 from caddforge.core.result import Result
 from caddforge.core.runtime_context import RuntimeContext
-from caddforge.core.workflow import Workflow
 
+from ..preparation.runtime import Output, StructureWorkflow, review
 from ..runtime import pack_environment
 from .catalog import CatalogEntry
 from .config import DatabasesConfig
+from .coordinates import execute_coordinates
 from .install import (
     MANIFEST_FILE,
     READY_FILE,
@@ -57,47 +55,42 @@ logger = logging.getLogger(LOGGER_NAME)
 GIB = 1024**3
 
 
-class DatabasesWorkflow(Workflow):
-    """Install the configured databases one after another, then activate them."""
+class DatabasesWorkflow(StructureWorkflow):
+    """Route a single operation to the catalogue or the coordinate store."""
 
-    section = "structure"
     tool_name = "databases"
+    config: DatabasesConfig
 
-    def __init__(self, config: DatabasesConfig, **_compat: Any):
-        self.config = config
+    def review_submission(self, job: Job) -> None:
+        """Bind the operation, download choices and any reviewed MMseqs2 environment."""
+        job.metadata.update(action=self.config.action, dry_run=self.config.preview_only)
+        if self.config.action == "install":
+            job.metadata["databases"] = [f"{r.name}_{r.version}" for r in self.config.enabled()]
+            if self.config.colabfold_env_pack_path is not None:
+                job.metadata["reviewed_inputs"]["colabfold_env_pack_sha256"] = pack_digest(
+                    self.config.colabfold_env_pack_path
+                )
 
-    def _default_run_directory(self, job_id: str) -> Path:
-        return Path(self.config.run_directory or default_run_directory("runs", job_id)).resolve()
+    def run(self, job: Job, context: RuntimeContext | None = None) -> Result:
+        if self.config.action == "install" and job.metadata.get("action", "install") == "install":
+            return self._run_install(job, context=context)
+        return super().run(job, context=context)
 
-    def prepare_job(self) -> Job:
-        """Validate the request and register the job with the reviewed pack digest."""
-        reviewed: dict[str, Any] = {}
-        if self.config.colabfold_env_pack_path is not None:
-            reviewed["colabfold_env_pack_sha256"] = pack_digest(self.config.colabfold_env_pack_path)
-        job_id = uuid4().hex
-        run_dir = self._default_run_directory(job_id)
-        run_dir.mkdir(parents=True, exist_ok=True)
-        job = Job(
-            id=job_id,
-            tool_name=self.tool_name,
-            run_directory=run_dir,
-            metadata={
-                "section": "structure",
-                "job_name": self.config.job_name,
-                "databases": [f"{r.name}_{r.version}" for r in self.config.enabled()],
-                "dry_run": self.config.dry_run,
-                "reviewed_inputs": reviewed,
-            },
-        )
-        persist_config(self.config, run_dir)
-        job.save_metadata(run_dir / "metadata.json")
-        record_job(job, registry_path=self.config.registry_path)
-        return job
+    def execute(self, config: DatabasesConfig, out: Output) -> None:
+        execute_coordinates(config, out)
 
     @reported_workflow(LOGGER_NAME)
-    def run(self, job: Job, context: RuntimeContext | None = None) -> Result:
+    def _run_install(self, job: Job, context: RuntimeContext | None = None) -> Result:
         """Install every enabled entry; a failed entry does not stop the others."""
         assert context is not None
+        # Older catalogue jobs only recorded the pack digest. New jobs must
+        # also match their reviewed settings before checking or fetching data.
+        if "action" in job.metadata and (
+            job.metadata.get("reviewed_inputs", {}).get("settings") != review(self.config)["settings"]
+        ):
+            return Result(job.id, self.tool_name, JobStatus.FAILED, metrics={
+                "error": "Database installation settings changed after review"
+            })
         run_dir = Path(job.run_directory).resolve()
         results = run_dir / "results" / "databases"
         results.mkdir(parents=True, exist_ok=True)
@@ -109,7 +102,7 @@ class DatabasesWorkflow(Workflow):
         for request in requests:
             if request.entry.role == "weights":
                 request.require_gpu = False
-        if self.config.dry_run:
+        if self.config.preview_only:
             report = self._dry_run(requests)
             atomic_write_json(results / "install_report.json", report)
             return Result(
