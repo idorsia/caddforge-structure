@@ -1,0 +1,43 @@
+# Independent diagnostics on one synthetic parent. Requires MD, PDB2PQR
+# and CCTBX with matching reference data. No proposal is adopted.
+pipeline:
+  stages:
+    - id: canonical
+      tool: structure/prepare
+      config:
+        input_path: peptide-ethanol.pdb
+        source_kind: modelled
+        selection:
+          reference_ligand: "B:1"
+        ligand_sdf: ethanol.sdf
+        sdf_mode: same_frame
+        hydrogen_placement: md
+        termini_policy: charged
+        complete_waters: true
+    - id: geometry
+      tool: structure/validate
+      config:
+        geometry_checks: [ramachandran, rotamers, peptide_omega, cb_deviation]
+      inputs:
+        prepared_package: canonical.prepared_package
+    - id: pdb2pqr
+      tool: structure/hydrogen-network
+      config:
+        scope: receptor
+        engine: pdb2pqr
+      inputs:
+        prepared_package: canonical.prepared_package
+    - id: reduce2
+      tool: structure/hydrogen-network
+      config:
+        scope: receptor
+        engine: reduce2
+      inputs:
+        prepared_package: canonical.prepared_package
+    - id: probe2
+      tool: structure/hydrogen-network
+      config:
+        scope: receptor
+        engine: probe2
+      inputs:
+        prepared_package: canonical.prepared_package

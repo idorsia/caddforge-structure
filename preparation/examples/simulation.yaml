@@ -1,0 +1,50 @@
+# Synthetic peptide, ethanol and one retained water. Requires the Plain MD worker.
+# This 1 ps calculation checks the handoff. It is too short to assess equilibrium.
+pipeline:
+  stages:
+    - id: canonical
+      tool: structure/prepare
+      config:
+        input_path: peptide-ethanol.pdb
+        source_kind: modelled
+        selection:
+          reference_ligand: "B:1"
+        ligand_sdf: ethanol.sdf
+        sdf_mode: same_frame
+        hydrogen_placement: md
+        termini_policy: charged
+        complete_waters: true
+    - id: derivative
+      tool: structure/derive
+      config:
+        purpose: md
+      inputs:
+        prepared_package: canonical.prepared_package
+    - id: checked
+      tool: structure/handoff
+      config:
+        consumer: md/plain-md
+      inputs:
+        prepared_package: derivative.prepared_package
+    - id: simulation
+      tool: md/plain-md
+      config:
+        system_preparation_mode: solvate
+        simulation_time_ns: 0.001
+        step_size_fs: 2
+        report_interval: 50
+        checkpoint_interval: 250
+        seed: 41
+        max_restarts: 0
+      inputs:
+        system: checked.complex
+        molecules: checked.reference_ligand
+        protein_states: checked.protein_states
+        protein_links: checked.protein_links
+    - id: trace
+      tool: structure/validate
+      inputs:
+        prepared_package: derivative.prepared_package
+        simulation_topology: simulation.topology
+        solvated_structure: simulation.prepared_structure
+poll_interval_seconds: 1.0

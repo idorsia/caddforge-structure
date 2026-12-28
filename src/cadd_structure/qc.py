@@ -15,8 +15,10 @@ PoseBusters runs after bond orders are restored from the authoritative template.
 from __future__ import annotations
 
 import logging
+import sys
 from dataclasses import dataclass, field
 from pathlib import Path
+from threading import Lock
 from typing import Any, Literal
 
 logger = logging.getLogger(__name__)
@@ -25,6 +27,9 @@ QCClass = Literal["fatal", "repairable", "plausible", "identity_only", "not_asse
 # PoseBusters columns describing whether the inputs could be read at all; a
 # failure there is an infrastructure problem, not a geometry finding.
 _LOADING_CHECKS = {"mol_pred_loaded", "mol_cond_loaded", "mol_true_loaded"}
+# PoseBusters swaps a process-wide RDKit handler. Parallel QC uses separate
+# processes, but calls sharing an interpreter must not interleave these swaps.
+_POSEBUSTERS_LOCK = Lock()
 
 
 @dataclass
@@ -70,13 +75,36 @@ def classify(
     return QCOutcome("repairable" if failed else "plausible", flags=failed, checks=checks, geometry_qc="assessed")
 
 
+def _restore_stream(handler: logging.StreamHandler, stream) -> None:
+    """StreamHandler.setStream flushes the old target, even if its job has closed it."""
+    handler.acquire()
+    try:
+        if getattr(handler.stream, "closed", False):
+            handler.stream = stream
+        else:
+            handler.setStream(stream)
+    finally:
+        handler.release()
+
+
 def posebusters_checks(pose_path: Path, receptor_path: Path) -> dict[str, Any]:
     """Run PoseBusters ``dock`` checks and return boolean results by check name."""
     from posebusters import PoseBusters
+    from rdkit import log_handler
 
-    table = PoseBusters(config="dock").bust(
-        mol_pred=pose_path, mol_cond=receptor_path, full_report=False
-    )
+    # PoseBusters 0.6.5 leaves this handler attached to the current sys.stderr.
+    # A local worker redirects stderr to a temporary file for each job.
+    with _POSEBUSTERS_LOCK:
+        previous = log_handler.stream
+        if getattr(previous, "closed", False):
+            previous = sys.stderr
+            _restore_stream(log_handler, previous)
+        try:
+            table = PoseBusters(config="dock").bust(
+                mol_pred=pose_path, mol_cond=receptor_path, full_report=False
+            )
+        finally:
+            _restore_stream(log_handler, previous)
     if len(table) != 1:
         raise RuntimeError(f"PoseBusters returned {len(table)} rows for one pose")
     row = table.iloc[0].to_dict()

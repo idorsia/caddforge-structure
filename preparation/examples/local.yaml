@@ -1,0 +1,51 @@
+# Only Core, Structure and Gemmi are required. The ligand remains unassigned.
+pipeline:
+  stages:
+    - id: acquire
+      tool: structure/fetch
+      config:
+        input_path: peptide-ethanol.pdb
+        offline: true
+    - id: inspect
+      tool: structure/inspect
+      config:
+        source_kind: modelled
+      inputs:
+        source: acquire.source
+        source_record: acquire.source_record
+    - id: prepare
+      tool: structure/prepare
+      config:
+        mode: interactive
+        source_kind: modelled
+      inputs:
+        source: acquire.source
+        source_record: acquire.source_record
+        inspection: inspect.inspection
+    - id: derivative
+      tool: structure/derive
+      config:
+        purpose: docking
+        water_decisions:
+          - water_id: "C:1"
+            action: remove
+            reason: Explicit test of a dry docking derivative on the synthetic fixture
+      inputs:
+        prepared_package: prepare.prepared_package
+    - id: validate
+      tool: structure/validate
+      config:
+        retain_for_reuse: true
+      inputs:
+        prepared_package: derivative.prepared_package
+    - id: restore
+      tool: structure/derive
+      config:
+        purpose: docking
+        water_decisions:
+          - water_id: "C:1"
+            action: restore
+            reason: Confirm that the original water can be recovered from a reopened archive
+      inputs:
+        prepared_package: validate.prepared_package
+poll_interval_seconds: 1.0

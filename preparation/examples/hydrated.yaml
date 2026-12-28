@@ -1,0 +1,31 @@
+# Synthetic receptor. This checks Meeko conversion and the UniDock
+# input contract without launching a docking engine.
+pipeline:
+  stages:
+    - id: canonical
+      tool: structure/prepare
+      config:
+        input_path: peptide-ethanol.pdb
+        source_kind: modelled
+        selection:
+          reference_ligand: "B:1"
+        ligand_sdf: ethanol.sdf
+        sdf_mode: same_frame
+        hydrogen_placement: md
+        termini_policy: charged
+        complete_waters: true
+    - id: hydrated
+      tool: structure/derive
+      config:
+        purpose: docking
+      inputs:
+        prepared_package: canonical.prepared_package
+    - id: checked
+      tool: structure/handoff
+      config:
+        consumer: docking/unidock
+        receptor_net_charge: 0
+        receptor_converter: meeko
+      inputs:
+        prepared_package: hydrated.prepared_package
+poll_interval_seconds: 1.0

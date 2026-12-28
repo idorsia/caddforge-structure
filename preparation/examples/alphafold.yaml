@@ -1,0 +1,23 @@
+# Public monomer example. Sends the accession to AlphaFold DB.
+pipeline:
+  stages:
+    - id: prediction
+      tool: structure/fetch
+      config:
+        provider: alphafold
+        identifier: P69905
+        prediction_id: AF-P69905-F1
+        cache_dir: ./cache
+        include_pae: true
+    - id: review
+      tool: structure/inspect
+      config:
+        source_kind: predicted
+        selection:
+          assembly: deposited
+      inputs:
+        source: prediction.source
+        source_record: prediction.source_record
+        prediction_metadata: prediction.prediction_metadata
+        predicted_error: prediction.predicted_error
+poll_interval_seconds: 1.0

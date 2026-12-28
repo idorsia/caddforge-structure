@@ -1,0 +1,19 @@
+# From the pinned 1ROB and 1IZR benchmark files. Criteria are illustrative.
+reference_path: 1rob.cif.gz
+reference:
+  entry_id: "1rob"
+  state: C2P bound
+  selection:
+    assembly: deposited
+    alternatives: {"A:9": "A"}
+    reference_ligand: "A:126"
+member_paths:
+  - 1izr.cif.gz
+comparisons:
+  - entry_id: "1izr"
+    state: F46A apo
+    chain_pairs: {A: A}
+maximum_resolution_angstrom: 2.0
+maximum_local_rmsd_angstrom: 1.0
+local_radius_angstrom: 5.0
+water_cutoff_angstrom: 1.0

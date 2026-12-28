@@ -1,0 +1,35 @@
+# Use the pinned 4fc1.cif.gz from benchmarks/pilot.json. Requires PROPKA.
+# Inspect the original H/D observations. This workflow does not assign MD states.
+pipeline:
+  stages:
+    - id: neutron
+      tool: structure/fetch
+      config:
+        input_path: 4fc1.cif.gz
+        expected_sha256: 394458950e96a66373d77ecfd6e3ca4e68b642a8df4df74143da9dc0d2df37db
+        offline: true
+    - id: inspect
+      tool: structure/inspect
+      config:
+        selection:
+          assembly: deposited
+        predict_pka: true
+      inputs:
+        source: neutron.source
+        source_record: neutron.source_record
+    - id: archive
+      tool: structure/prepare
+      config:
+        mode: interactive
+        selection:
+          assembly: deposited
+        predict_pka: true
+      inputs:
+        source: neutron.source
+        source_record: neutron.source_record
+        inspection: inspect.inspection
+    - id: check
+      tool: structure/validate
+      inputs:
+        prepared_package: archive.prepared_package
+poll_interval_seconds: 1.0

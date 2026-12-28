@@ -1,0 +1,51 @@
+# Offline test after staging the pinned 1AQ1 entry and AlphaFold DB guide
+# cache (see docs/modelling.md). An isolated ProMod3 worker is required.
+# The global confidence review is specific to this version of CDK2.
+pipeline:
+  stages:
+    - id: donor
+      tool: structure/fetch
+      config:
+        provider: alphafold
+        identifier: P24941
+        include_pae: true
+        offline: true
+        cache_dir: ./guide-cache
+        expected_sha256: afb1ecd02b09186c681bdbc66314dcdb806aac7fbecf930398c4070a5b16d48f
+        confidence_review:
+          metadata_sha256: 603ee27e2c3b9abd457c0b48261261e94df9ecf1bd504de4a819986d7c0ef6f1
+          api_plddt: 88.44
+          model_plddt: 88.46
+    - id: proposals
+      tool: structure/model
+      config:
+        input_path: 1aq1.cif.gz
+        expected_sha256: 0fca9a981f6044e70fca481bed2eb200a7427bb46f539f14fc3736aa9f348141
+        selection:
+          assembly: deposited
+        chain: A
+        loop:
+          left: A:35
+          right: A:44
+          sequence: RLDTETEG
+        guide:
+          first_label_seq: 1
+          flank_length: 2
+          reason: Test closure for a low-confidence region with possible training overlap. Use only to compare hypotheses.
+      inputs:
+        guide_source: donor.source
+        guide_record: donor.source_record
+        guide_metadata: donor.prediction_metadata
+        guide_pae: donor.predicted_error
+    - id: inspect
+      tool: structure/inspect
+      config:
+        source_kind: modelled
+        geometry_checks: [ramachandran, peptide_omega, cb_deviation, rotamers]
+      inputs:
+        source: proposals.sources
+        source_record: proposals.source_records
+      scatter:
+        by: input_path
+        chunk_size: 1
+poll_interval_seconds: 1.0

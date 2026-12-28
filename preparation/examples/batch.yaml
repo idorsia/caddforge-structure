@@ -1,0 +1,26 @@
+# Independent generated test inputs that share the same preparation settings.
+pipeline:
+  stages:
+    - id: inputs
+      tool: structure/batch-inputs
+      config:
+        member_paths:
+          - peptide-ethanol.pdb
+          - aspartate.pdb
+    - id: models
+      tool: structure/prepare
+      config:
+        source_kind: modelled
+      inputs:
+        source: inputs.sources
+        source_record: inputs.source_records
+      scatter:
+        by: input_path
+        chunk_size: 1
+    - id: replay
+      tool: structure/validate
+      inputs:
+        prepared_package: models.prepared_package
+      scatter:
+        by: bundle
+        chunk_size: 1

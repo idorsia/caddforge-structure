@@ -1,8 +1,16 @@
 {
   "modules": [
-    "cadd_structure"
+    "cadd_structure",
+    "cadd_structure.preparation",
+    "cadd_structure.databases"
   ],
   "tests": [
-    "tests"
+    "tests",
+    "preparation/tests"
+  ],
+  "lightweight_tests": [
+    "tests/test_installation.py",
+    "tests/test_databases.py",
+    "preparation/tests"
   ]
 }

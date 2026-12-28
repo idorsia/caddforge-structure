@@ -1,0 +1,16 @@
+{
+  "P69905": {
+    "source": "eb7adbdd79775b0d694bacfa4b29872e05f4e56af26af880960d755c3036e230",
+    "prediction_metadata": "b99a1806cbf1ccca9a30cb0b8740a1bdf735a525d10029dc0a03ab1d56d33b4e",
+    "predicted_error": "9d6bfee2b49f0391f3be41fdc617bfb70e0b976660d48b422b69b96c2b92fa85",
+    "first_label_seq": 2
+  },
+  "P24941": {
+    "source": "afb1ecd02b09186c681bdbc66314dcdb806aac7fbecf930398c4070a5b16d48f",
+    "prediction_metadata": "603ee27e2c3b9abd457c0b48261261e94df9ecf1bd504de4a819986d7c0ef6f1",
+    "predicted_error": "96814697396b172ef731244708659a0eb844547f360bde9414f40ad99b1690bf",
+    "first_label_seq": 1,
+    "api_plddt": 88.44,
+    "model_plddt": 88.46
+  }
+}

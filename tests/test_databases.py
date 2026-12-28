@@ -362,6 +362,86 @@ def test_corrupt_archive_is_quarantined_and_downloaded_again(db_env):
     assert sum(1 for method, path, _ in server.requests if method == "GET" and path.endswith("broken.tar.gz")) > gets
 
 
+def test_catalogue_and_coordinate_versions_coexist_under_one_root(db_env):
+    """Install a miniature template database through the original catalogue interface."""
+    import gzip
+    from itertools import count
+
+    import gemmi
+
+    from cadd_structure.databases import DatabasesConfig
+    from cadd_structure.preparation.acquisition import resolve
+    from cadd_structure.preparation.config import FetchConfig
+
+    tmp = db_env["root"]
+    (db_env["server"].root / "template.fasta.gz").write_bytes(gzip.compress(b">1xaa_A\nAAA\n"))
+    entry = db_env["custom"](
+        "pdb100", "fixture", "template.fasta.gz", "pdb100_fixture",
+        role="templates", recipe="mmseqs_fasta",
+    )
+    legacy = db_env["make"]([entry])
+    root = legacy.databases_dir
+    assert legacy.action == "install"
+    _, installed = _run(legacy)
+    assert installed.status == JobStatus.COMPLETED, installed.metrics
+    catalogue = root / "active.json"
+    original = catalogue.read_bytes()
+    activated = json.loads(original)["databases"]["pdb100"]
+    query = FetchConfig(identifier="1xaa", databases_dir=root, offline=True)
+    with pytest.raises(ValueError, match="coordinate snapshot"):
+        resolve(query)
+
+    mirror = tmp / "mirror"
+    mirror.mkdir()
+    peptide = Path(__file__).parents[1] / "preparation" / "examples" / "peptide-ethanol.pdb"
+    model = gemmi.read_structure(str(peptide))
+    model.name = "1XAA"
+    model.setup_entities()
+    doc = model.make_mmcif_document()
+    doc.sole_block().set_pair("_entry.id", "1XAA")
+    doc.write_file(str(mirror / "1xaa.cif"))
+
+    jobs = count()
+
+    def run_action(action, **kwargs):
+        config = DatabasesConfig(
+            action=action, databases_dir=root, run_directory=tmp / f"{action}-{next(jobs)}",
+            registry_path=legacy.registry_path, **kwargs,
+        )
+        _, result = _run(config)
+        assert result.status == JobStatus.COMPLETED, result.metrics
+        return json.loads(result.paths["install_report"].read_bytes())
+
+    indexed = run_action("index", mirror_dir=mirror)
+    assert indexed["pdb100"] == {
+        "role": "templates", "version": "fixture", "status": "installed",
+        "manifest_sha256": activated["manifest_sha256"],
+    }
+    assert catalogue.read_bytes() == original
+    raw, record = resolve(query)
+    assert raw == (mirror / "1xaa.cif").read_bytes()
+    assert record["snapshot"] == indexed["active_snapshot"]
+    coordinate_pointer = root / "structure" / "v1" / "active.json"
+    before = coordinate_pointer.read_bytes()
+    _, reinstalled = _run(db_env["make"]([entry]))
+    assert reinstalled.status == JobStatus.COMPLETED, reinstalled.metrics
+    assert coordinate_pointer.read_bytes() == before
+    inventory = run_action("status")
+    assert inventory["pdb100"] == indexed["pdb100"]
+    assert inventory["active_snapshot"] == indexed["active_snapshot"]
+
+    # A broken activation record must neither advertise usable templates nor
+    # prevent coordinate readers from recovering the independent snapshot.
+    active = json.loads(catalogue.read_bytes())
+    for bad in ({"role": "weights"}, {"manifest_sha256": "0" * 64}):
+        active["databases"]["pdb100"] = {**activated, **bad}
+        catalogue.write_text(json.dumps(active))
+        report = run_action("status")
+        assert report["pdb100"]["status"] == "unavailable"
+        assert report["active_snapshot"] == indexed["active_snapshot"]
+        assert resolve(query)[0] == raw
+
+
 def test_interrupted_fasta_build_resumes(db_env, monkeypatch):
     import gzip
 
