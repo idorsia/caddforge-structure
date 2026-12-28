@@ -355,7 +355,7 @@ seconds with other CPU jobs active. The 101-water arm returned 9 poses
 per seed. The paired arm returned 9, 9 and 5. The tested pose counts are
 not independent measurements of binding.
 
-### iDockYa reader diagnostic
+### IDockYa reader diagnostic
 
 Reuse the two [paired controls](#one-parent-for-several-engines) and their
 trusted parent. Run [the probe](idockya.py) in a separate Docking worker
