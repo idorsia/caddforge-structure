@@ -1,4 +1,4 @@
-"""Measure what the iDockYa reader infers from the two 1ROB receptor projections.
+"""Measure what the IDockYa reader infers from the two 1ROB receptor projections.
 
 Read existing paired outputs. Never submit docking or export an approved input.
 """

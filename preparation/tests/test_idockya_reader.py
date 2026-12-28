@@ -1,4 +1,4 @@
-"""Regression for the iDockYa diagnostic, without requiring Java or PyOCL."""
+"""Regression for the IDockYa diagnostic, without requiring Java or PyOCL."""
 
 from pathlib import Path
 
