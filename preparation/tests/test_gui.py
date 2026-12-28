@@ -111,13 +111,14 @@ def test_catalog_groups_and_optional_tools(monkeypatch, predict, campaign):
     by_name = {t.tool_id.removeprefix("structure/"): t for t in specs}
     assert len(specs) == len(by_name) == len({t.title for t in specs})
     assert all(t.description.endswith(".") and len(t.description) <= 105 for t in specs)
-    folding = {"databases", "colabfold-search", "import-pose"}
+    folding = {"databases", "colabfold-search", "import-pose", "ligandmpnn"}
     if predict:
         folding.add("predict")
     if campaign:
         folding.add("cofoldia")
     assert {n for n, t in by_name.items() if t.category == "Folding & co-folding"} == folding
     assert ("[cofoldia]" in groups["Folding & co-folding"]["summary"]) == (not campaign)
+    assert by_name["ligandmpnn"].title == "LigandMPNN"
     assert by_name["model"].title == "ProMod3"
     assert by_name["colabfold-search"].title == "ColabFold Search"
     featured = groups["Structure preparation"]["featured"]

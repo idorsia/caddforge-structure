@@ -67,6 +67,7 @@ applications, force fields, databases or downloaded structures.
 | `structure/import-pose` | [Import a paired prediction or Cofoldia hypothesis](docs/fold.md) with the reviewed ligand and original engine evidence. |
 | `structure/inspect` | Review assemblies, components, alternatives, gaps, chemistry, states, waters and optional [CCTBX geometry](docs/validation.md#protein-geometry). |
 | `structure/model` | [Use ProMod3](docs/modelling.md) to propose a loop, missing side chain or reviewed homology target. Compare an optional [AlphaFold DB guide](docs/modelling.md#prediction-guided-loop-study) in a separate job. |
+| `structure/ligandmpnn` | [Design and score sequences](docs/ligandmpnn.md) from a prepared package or coordinates. Optionally pack generated side chains. |
 | `structure/prepare` | Apply one versioned plan in Quick or Interactive mode and verify the prepared package. |
 | `structure/validate` | Check a relocated package, [reopen it in Workbench](docs/preparation.md#reopen-a-transferred-package), run optional CCTBX checks and [export archived X-ray density](docs/validation.md#source-density-review). Verification can require the optional chemistry used to create a package. |
 | `structure/hydrogen-network` | [Assess a verified hydrogenated projection](docs/validation.md) with one of PDB2PQR, Reduce2 or Probe2. |
@@ -107,7 +108,7 @@ In **Structure preparation**, choose the starting point that fits your input.
 **More tools** includes ProMod3, receptor microstates, hydrogen bonds, water
 conservation, receptor ensembles, batch inputs, derivatives, MD refinement
 and downstream checks. Search also finds these tools while the list is closed.
-For database downloads, ColabFold or co-folding results, switch
+For database downloads, ColabFold, co-folding results or LigandMPNN, switch
 to **Folding & co-folding**.
 
 In **PDB Download**, paste `4s0v, 6tp3, 6tot` or `4s0v 6tp3 6tot` under
