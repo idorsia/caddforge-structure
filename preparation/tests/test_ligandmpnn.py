@@ -122,12 +122,13 @@ def test_pack_missing(monkeypatch):
 
 
 def test_workbench_preview(tmp_path, pdb, fake):
+    # Discovery also imports MD's GUI extension, which requires FastAPI.
+    pytest.importorskip("caddforge_gui")
+    pytest.importorskip("httpx")
     from caddforge.gui import discover_gui_extensions
 
     if not any(ext.plugin_id == "structure" for ext in discover_gui_extensions()):
         pytest.skip("Install the Structure distribution for Workbench discovery")
-    pytest.importorskip("httpx")
-    pytest.importorskip("caddforge_gui")
     from caddforge_gui.app import create_app
     from caddforge_gui.config import GuiConfig
     from fastapi.testclient import TestClient
